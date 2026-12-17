@@ -362,7 +362,7 @@
     <div class="logo"><span>tre</span>vi — Implementação</div>
     <nav>
       <span class="user-info" id="user-name">...</span>
-      <a href="dashboard.html">← Vagas</a>
+      <a href="implementacao.html">← Vagas</a>
       <a href="#" onclick="logout()">Sair</a>
     </nav>
   </header>
@@ -552,7 +552,7 @@
     // ── Init ────────────────────────────────────────────────────
     async function init() {
       const session = await requireAuth();
-      if (!session || !jobId) { window.location.href = 'dashboard.html'; return; }
+      if (!session || !jobId) { window.location.href = 'implementacao.html'; return; }
 
       const profile = await getProfile(session.user.id);
       document.getElementById('user-name').textContent =

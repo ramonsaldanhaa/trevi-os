@@ -284,7 +284,7 @@
   <header>
     <div class="logo"><span>tre</span>vi — Briefing</div>
     <nav>
-      <a href="dashboard.html">← Vagas</a>
+      <a href="implementacao.html">← Vagas</a>
       <a href="docs.html">Docs</a>
       <a href="#" onclick="logout()">Sair</a>
     </nav>
@@ -853,7 +853,7 @@
     // ── Init ─────────────────────────────────────────────────
     async function init() {
       const session = await requireAuth();
-      if (!session || !jobId) { window.location.href = 'dashboard.html'; return; }
+      if (!session || !jobId) { window.location.href = 'implementacao.html'; return; }
 
       const { data } = await sb.from('jobs').select('*, clients(name)').eq('id', jobId).single();
       job = data;
