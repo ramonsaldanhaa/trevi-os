@@ -436,7 +436,7 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
 .f-bola, .f-lista { display: none; }
 #origem { width: 186px; }
 @media (max-width: 820px) {
-  .painel .filtros > .sl { display: none; }
+  .filtros > .sl { display: none; }
   .f-lista { display: grid; gap: 12px; padding-top: 14px; margin-top: 2px; border-top: 1px solid rgba(20,32,25,.1); }
   .f-sec { font-size: 13px; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; }
   .globais.aberto .f-lista select { min-height: 50px; font-size: 16px; padding-left: 16px; border-radius: 14px; width: 100%; max-width: none; }
@@ -480,3 +480,10 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
   body:has(.baixo .menu[open]) .f-bola { opacity: 0; pointer-events: none; }
   .baixo .menu[open] > summary::before { content: ''; position: fixed; left: 0; right: 0; top: 0; bottom: calc(76px + env(safe-area-inset-bottom)); background: rgba(10,25,18,.4); animation: surge .2s ease-out; cursor: default; }
 }
+.so-gaveta { display: none; }
+@media (max-width: 820px) {
+  .f-vaga { display: block; margin: 14px 0 16px; }
+  .vaga .globais.so-gaveta { display: none; } .vaga .globais.so-gaveta.aberto { display: grid; }
+  .so-gaveta .f-lista { border-top: 0; padding-top: 0; margin-top: 0; }
+}
+.globais:focus { outline: none; }

@@ -179,6 +179,14 @@
     .tag-wip  { background: #fff3e0; color: #c17900; }
     .tag-todo { background: #f5f5f5; color: #999; }
   </style>
+  <link rel="icon" href="marca/icone.png">
+  <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#F7F8F5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Trevi">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -745,7 +753,7 @@ Portal atualiza automaticamente (Supabase Realtime)</pre>
       window.scrollTo(0, 0);
     }
 
-    async function logout() { await sb.auth.signOut(); window.location.href = 'index.html'; }
+    async function logout() { await sb.auth.signOut({ scope: 'local' }); window.location.href = 'index.html'; }
 
     // Auth check
     (async () => {

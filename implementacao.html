@@ -17,6 +17,14 @@
     .empty p { font-family: 'Josefin Sans', sans-serif; font-style: normal; font-size: 13px; letter-spacing: 0.06em; }
     .new-job-form { display: none; background: white; border: 0.5px solid var(--borda); border-radius: var(--radius); padding: 24px; margin-top: 24px; }
   </style>
+  <link rel="icon" href="marca/icone.png">
+  <link rel="apple-touch-icon" href="marca/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#F7F8F5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Trevi">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -143,7 +151,7 @@
     }
 
     async function logout() {
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' });
       window.location.href = 'index.html';
     }
 

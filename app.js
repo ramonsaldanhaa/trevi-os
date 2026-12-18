@@ -100,13 +100,18 @@ function lerModo() { try { return localStorage.getItem('trevi-modo') === 'etapas
 async function api(acao, dados = {}) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { sair(); throw new Error('login'); }
-  const r = await fetch(`${SUPABASE_URL}/functions/v1/painel`, {
+  const chama = (token) => fetch(`${SUPABASE_URL}/functions/v1/painel`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_PUBLISHABLE_KEY },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: SUPABASE_PUBLISHABLE_KEY },
     body: JSON.stringify({ acao, ...dados }),
   });
+  let r = await chama(session.access_token);
+  if (r.status === 401) { // o acesso de 1 hora venceu: renova com a sessão guardada e tenta de novo, sem pedir login
+    const { data: novo } = await sb.auth.refreshSession();
+    if (novo?.session) r = await chama(novo.session.access_token);
+  }
   const j = await r.json().catch(() => ({ ok: false }));
-  if (r.status === 401) { await sb.auth.signOut(); sair(); throw new Error('login'); }
+  if (r.status === 401) { await sb.auth.signOut({ scope: 'local' }); sair(); throw new Error('login'); }
   if (r.status === 403) { semAcesso(); throw new Error('sem_acesso'); }
   if (!j.ok) throw new Error(j.erro || 'falha');
   return j;
@@ -223,7 +228,7 @@ function trocaSenha() {
 function semAcesso() {
   $('#topo').innerHTML = '';
   $('#miolo').innerHTML = h`<div class="caber vaga falha"><h1>Seu acesso ainda não foi liberado</h1><p class="sub">Peça ao administrador da Trevi para liberar as vagas da sua empresa.</p><button class="bt" id="sair-x">Sair</button></div>`;
-  $('#sair-x').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
+  $('#sair-x').onclick = async () => { await sb.auth.signOut({ scope: 'local' }); location.replace('index.html'); };
 }
 function sair() { location.replace('index.html' + (location.hash.startsWith('#/') ? location.hash : '')); }
 
@@ -322,7 +327,7 @@ function telaTopo() {
 }
 document.addEventListener('click', async (e) => {
   const a = e.target.closest('[data-acao]')?.dataset.acao;
-  if (a === 'sair') { await sb.auth.signOut(); location.replace('index.html'); } else if (a === 'senha') trocaSenha();
+  if (a === 'sair') { await sb.auth.signOut({ scope: 'local' }); location.replace('index.html'); } else if (a === 'senha') trocaSenha();
 });
 document.addEventListener('click', (e) => { document.querySelectorAll('.menu[open]').forEach((m) => { if (!m.contains(e.target) || e.target.closest('.menu > div a')) m.open = false; }); });
 
@@ -402,7 +407,7 @@ function cabecalho(aba) {
     <button class="f-abre" id="f-abre" aria-expanded="${S.filtrosAbertos ? 'true' : 'false'}" aria-controls="globais">${ico('filtro')}<span class="f-txt"><b>Filtros${ativos > 0 && h` <i class="f-n">${ativos}</i>`}</b><span class="sub">${resumo}</span></span>${ico('seta')}</button>
     <button class="f-bola" id="f-bola" aria-label="Filtros${ativos > 0 ? `, ${ativos} ativos` : ''}" aria-controls="globais">${ico('filtro')}${ativos > 0 && h`<i class="f-n">${ativos}</i>`}</button>
     ${S.filtrosAbertos && h`<div class="f-fundo" id="f-fundo"></div>`}
-    <div class="globais${S.filtrosAbertos ? ' aberto' : ''}" id="globais" role="group" aria-label="Filtros">
+    <div class="globais${S.filtrosAbertos ? ' aberto' : ''}" id="globais" role="group" aria-label="Filtros" tabindex="-1">
       <div class="f-topo"><b>Filtros</b>${ativos > 0 && h`<button class="bt leve" id="f-limpa">Limpar</button>`}</div>
       <select data-gf="periodo" aria-label="Período">${opc(S.g.periodo, PERIODOS)}</select>
       ${S.g.periodo === 'datas' && h`<span class="datas"><input type="date" data-gf="de" aria-label="Data de início" value="${S.g.de}" max="${S.g.ate || isoDia(new Date())}"><span class="sub">até</span><input type="date" data-gf="ate" aria-label="Data de término" value="${S.g.ate}" min="${S.g.de}" max="${isoDia(new Date())}"></span>`}
@@ -422,6 +427,20 @@ function selLista(attr) {
   return h`<select ${a('classe')} class="sl" aria-label="Classe">${opc(S.f.classe, CLASSES)}</select>
       <select ${a('origem')} class="sl" aria-label="Origem">${opc(S.f.origem, [['', 'Todas as origens'], ...origens.map((o) => [o, o])])}</select>
       <select ${a('ordem')} class="sl" aria-label="Ordenar">${opc(S.f.ordem || (S.cands.some((c) => c.nota != null) ? 'nota' : 'recentes'), ORDENS)}</select>`;
+}
+
+// página de uma vaga, no celular: classe, origem e ordem na mesma gaveta de filtros da visão geral
+function gavetaVaga() {
+  const ativos = !!S.f.classe + !!S.f.origem, ordem = S.f.ordem || (S.cands.some((c) => c.nota != null) ? 'nota' : 'recentes');
+  const resumo = [S.f.classe ? (S.f.classe === '?' ? 'Sem nota' : `Classe ${S.f.classe}`) : 'Todas as classes', S.f.origem || 'Todas as origens', (ORDENS.find((o) => o[0] === ordem) || ORDENS[0])[1]].join(' · ');
+  return h`<div class="so-cel f-vaga"><button class="f-abre" id="f-abre" aria-expanded="${S.filtrosAbertos ? 'true' : 'false'}" aria-controls="globais">${ico('filtro')}<span class="f-txt"><b>Filtros${ativos > 0 && h` <i class="f-n">${ativos}</i>`}</b><span class="sub">${resumo}</span></span>${ico('seta')}</button></div>
+    <button class="f-bola" id="f-bola" aria-label="Filtros${ativos > 0 ? `, ${ativos} ativos` : ''}" aria-controls="globais">${ico('filtro')}${ativos > 0 && h`<i class="f-n">${ativos}</i>`}</button>
+    ${S.filtrosAbertos && h`<div class="f-fundo" id="f-fundo"></div>`}
+    <div class="globais so-gaveta${S.filtrosAbertos ? ' aberto' : ''}" id="globais" role="group" aria-label="Filtros" tabindex="-1">
+      <div class="f-topo"><b>Filtros</b>${ativos > 0 && h`<button class="bt leve" id="f-limpa">Limpar</button>`}</div>
+      <div class="f-lista">${selLista('data-lf')}</div>
+      <button class="bt ambar f-ok" id="f-ok">Ver ${plural(filtrados().length, 'aplicação', 'aplicações')}</button>
+    </div>`;
 }
 
 const VAGAS_VISIVEIS = 4, DECISOES_VISIVEIS = 5;
@@ -574,7 +593,8 @@ function telaVaga() {
   $('#miolo').innerHTML = h`<div class="caber ${todos ? 'painel' : 'vaga'}">
     ${todos ? cabecalho('candidatos') : h`<header class="vaga-t"><div>${logo(v, 'm')}<h1>${v.cargo}</h1><p class="sub">${v.cliente} · ${prazo(v).texto}, até ${dataCurta(v.prazo)}</p></div>
       <div class="acoes">${url(v.link) && h`<button class="bt" id="copiar">${ico('link')}Copiar link</button>`}
-        <button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button></div></header>`}
+        <button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button></div></header>
+    ${gavetaVaga()}`}
     <div class="funil escuro" role="group" aria-label="Filtrar por etapa" id="funil"></div>
     <div class="filtros">
       <label class="busca">${ico('busca')}<input type="search" id="busca" placeholder="Buscar por nome, cidade, telefone ou resposta" aria-label="Buscar aplicação" value="${S.f.busca}"></label>
@@ -653,8 +673,8 @@ let filtrosDe = 'f-abre';
 function filtrosAbre(sim, de) {
   if (sim && de) filtrosDe = de;
   S.filtrosAbertos = sim; document.body.classList.toggle('preso', sim);
-  if (S.escopo === 'todos') telaVaga(); else telaGeral();
-  (sim ? $('[data-gf="periodo"]') : $('#' + filtrosDe))?.focus({ preventScroll: true });
+  if (S.escopo === 'todos' || S.escopo === 'vaga') telaVaga(); else telaGeral();
+  (sim ? $('#globais') : $('#' + filtrosDe))?.focus({ preventScroll: true });
   bolaVe();
 }
 // a bolinha aparece quando o botão "Filtros" do topo some ao rolar
@@ -663,7 +683,12 @@ addEventListener('scroll', bolaVe, { passive: true });
 new MutationObserver(bolaVe).observe($('#miolo'), { childList: true });
 $('#miolo').addEventListener('click', (e) => {
   const b = e.target.closest('#f-abre, #f-bola, #f-ok, #f-fundo, #f-limpa'); if (!b) return;
-  if (b.id === 'f-limpa') { S.g = { periodo: 'tudo', cliente: '', vaga: '' }; Object.assign(S.f, { classe: '', origem: '' }); try { localStorage.setItem('trevi-filtro', JSON.stringify(S.g)); } catch {} if (S.escopo === 'todos') { S.sel.clear(); escopa(); } filtrosAbre(true); return; }
+  if (b.id === 'f-limpa') {
+    Object.assign(S.f, { classe: '', origem: '' });
+    if (S.escopo !== 'vaga') { S.g = { periodo: 'tudo', cliente: '', vaga: '' }; try { localStorage.setItem('trevi-filtro', JSON.stringify(S.g)); } catch {} }
+    if (S.escopo === 'todos') { S.sel.clear(); escopa(); }
+    filtrosAbre(true); return;
+  }
   filtrosAbre(b.id === 'f-abre' || b.id === 'f-bola', b.id);
   // ao ver o resultado de lá de baixo, volta para o começo do que foi filtrado
   const alvo = b.id === 'f-ok' && ($('#lista') || $('.kpis'));
@@ -671,7 +696,7 @@ $('#miolo').addEventListener('click', (e) => {
 });
 $('#miolo').addEventListener('change', (e) => {
   const lf = e.target.dataset?.lf;
-  if (lf) { S.f[lf] = e.target.value; telaVaga(); $(`[data-lf="${lf}"]`)?.focus({ preventScroll: true }); return; }
+  if (lf) { S.f[lf] = e.target.value; telaVaga(); $('#globais')?.focus({ preventScroll: true }); return; }
   const k = e.target.dataset?.gf; if (!k) return;
   if ((k === 'de' || k === 'ate') && !e.target.value) return;
   S.g[k] = e.target.value;
@@ -680,7 +705,7 @@ $('#miolo').addEventListener('change', (e) => {
   if (k === 'cliente' && S.g.cliente && S.g.vaga && !S.vagas.some((v) => v.id === S.g.vaga && v.cliente === S.g.cliente)) S.g.vaga = '';
   try { localStorage.setItem('trevi-filtro', JSON.stringify(S.g)); } catch {}
   if (S.escopo === 'todos') { S.sel.clear(); escopa(); telaVaga(); } else telaGeral();
-  $(`[data-gf="${k}"]`)?.focus();
+  (S.filtrosAbertos ? $('#globais') : $(`[data-gf="${k}"]`))?.focus({ preventScroll: true });
 });
 
 /* arrastar entre etapas */
