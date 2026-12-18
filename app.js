@@ -39,7 +39,10 @@ const ICONES = {
   zap: '<path d="M4 20l1.3-4A8 8 0 1 1 8.2 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6.5 8.5 7 8.5-7"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', video: '<rect x="3" y="6" width="12" height="12" rx="1.5"/><path d="m15 11 6-3v8l-6-3"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', seta: '<path d="M5 12h14m-6-6 6 6-6 6"/>', alerta: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5m0 2.5v.01"/>', certo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', sobe: '<path d="m6 15 6-6 6 6"/>', desce: '<path d="m6 9 6 6 6-6"/>', baixa: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>',
+  busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', seta: '<path d="M5 12h14m-6-6 6 6-6 6"/>', alerta: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5m0 2.5v.01"/>', certo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', pessoas: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.5c1.6.7 2.7 2.3 3 4.5"/>', filtro: '<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>',
+  grupo: '<circle cx="12" cy="7" r="2.6"/><circle cx="5.5" cy="13" r="2.2"/><circle cx="18.5" cy="13" r="2.2"/><path d="M8 20c.5-2.3 2-3.6 4-3.6s3.5 1.3 4 3.6"/>', conversa: '<path d="M4 5h16v10H9l-5 4z"/>',
+  estrela: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>', trofeu: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
+  sobe: '<path d="m6 15 6-6 6 6"/>', desce: '<path d="m6 9 6 6 6-6"/>', baixa: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>',
 };
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -73,14 +76,21 @@ function zap(c, v) {
   const oi = `Olá, ${c.nome.split(' ')[0]}! Aqui é ${S.eu.nome.split(' ')[0]}, da Trevi. É sobre a sua aplicação para a vaga de ${v.cargo} na ${v.cliente}.`;
   return `https://wa.me/${n}?text=${encodeURIComponent(oi)}`;
 }
+const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const pct = (a, b) => b ? num(a / b * 100) + '%' : '—';
+const classeDe = (n) => n >= 80 ? 'A' : n >= 65 ? 'B' : n >= 50 ? 'C' : 'D';
+const classeC = (c) => c.nota == null ? '?' : classeDe(c.nota); // a cor segue o número que aparece
+const opc = (atual, l) => l.map(([k, t]) => h`<option value="${k}" ${k === atual && cru('selected')}>${t}</option>`);
 const total = (v, est) => Object.entries(v.contagem).reduce((a, [k, n]) => a + (!est || est.includes(k) ? n : 0), 0);
 const grupoDe = (est) => GRUPOS.find((g) => g.est.includes(est)) || GRUPOS[0];
 
 /* ---------- dados ---------- */
 const S = { eu: null, vagas: [], decidir: [], recentes: [], vagaId: null, cands: [], abertoId: null, sel: new Set(),
-  f: null, modo: lerModo(), hist: null, historicoDe: null, fila: null, aba: 'avaliacao', animar: true };
+  f: null, modo: lerModo(), hist: null, historicoDe: null, fila: null, aba: 'avaliacao', animar: true,
+  todos: [], inv: [], eventos: [], escopo: null, g: lerG(), serie: 'dia' };
 const FILTRO = () => ({ grupo: '', busca: '', classe: '', origem: '', ordem: '' });
 S.f = FILTRO();
+function lerG() { try { return { periodo: 'tudo', cliente: '', vaga: '', ...JSON.parse(localStorage.getItem('trevi-filtro') || '{}') }; } catch { return { periodo: 'tudo', cliente: '', vaga: '' }; } }
 function lerModo() { try { return localStorage.getItem('trevi-modo') === 'etapas' ? 'etapas' : 'lista'; } catch { return 'lista'; } }
 
 async function api(acao, dados = {}) {
@@ -100,35 +110,49 @@ async function api(acao, dados = {}) {
 function sair() { location.replace('index.html' + (location.hash.startsWith('#/') ? location.hash : '')); }
 
 async function carregaResumo() {
-  const r = await api('resumo');
-  Object.assign(S, { eu: r.eu, vagas: r.vagas, decidir: r.decidir, recentes: r.recentes });
+  const [r, t] = await Promise.all([api('resumo'), api('todos')]);
+  Object.assign(S, { eu: r.eu, vagas: r.vagas, decidir: r.decidir, recentes: r.recentes, inv: r.investimento || [], eventos: r.eventos || [] });
+  S.todos = t.candidatos.map((c) => ({ ...c, respostas: c.respostas || {}, utm: c.utm || {}, nc: c.notas_criterios || {} }));
+  const visto = {}, chaves = (c) => ['e' + semAcento(c.email), 'w' + digitos(c.whatsapp).slice(-9)].map((k) => c.vaga_id + k);
+  for (const c of S.todos) for (const k of chaves(c)) (visto[k] ||= new Set()).add(c.id);
+  for (const c of S.todos) c.repetida = chaves(c).some((k) => k.length > c.vaga_id.length + 1 && visto[k].size > 1);
+  if (S.g.vaga && !S.vagas.some((v) => v.id === S.g.vaga)) S.g.vaga = '';
+  escopa();
 }
-async function carregaVaga(id) {
-  const r = await api('vaga', { vaga_id: id });
-  if (S.vagaId !== id) return; // já mudou de tela
-  S.cands = r.candidatos.map((c) => ({ ...c, respostas: c.respostas || {}, utm: c.utm || {}, nc: c.notas_criterios || {} }));
-  const visto = {};
-  for (const c of S.cands) for (const k of ['e' + semAcento(c.email), 'w' + digitos(c.whatsapp).slice(-9)]) (visto[k] ||= new Set()).add(c.id);
-  for (const c of S.cands) c.repetida = ['e' + semAcento(c.email), 'w' + digitos(c.whatsapp).slice(-9)].some((k) => k.length > 1 && visto[k].size > 1);
+// filtros de cima (período, empresa, vaga), usados na visão geral e na aba de candidatos
+const PERIODOS = [['tudo', 'Todo o período'], ['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['mes', 'Este mês']];
+function inicioPeriodo() {
+  const p = S.g.periodo, d = new Date(); d.setHours(0, 0, 0, 0);
+  if (p === 'hoje') return d; if (p === '7') { d.setDate(d.getDate() - 6); return d; } if (p === '30') { d.setDate(d.getDate() - 29); return d; } if (p === 'mes') { d.setDate(1); return d; }
+  return null;
 }
+const vagasG = () => S.vagas.filter((v) => (!S.g.cliente || v.cliente === S.g.cliente) && (!S.g.vaga || v.id === S.g.vaga));
+function globais() { const ids = new Set(vagasG().map((v) => v.id)), ini = inicioPeriodo(); return S.todos.filter((c) => ids.has(c.vaga_id) && (!ini || dia(c.recebido_em) >= ini)); }
+function escopa() { S.cands = S.escopo === 'vaga' ? S.todos.filter((c) => c.vaga_id === S.vagaId) : S.escopo === 'todos' ? globais() : []; }
 
 /* ---------- rotas: #/ , #/vaga/<cliente>/<cargo> , #/vaga/<cliente>/<cargo>/<id> ---------- */
 const rotaVaga = (v, id) => `#/vaga/${v}${id ? '/' + id : ''}`;
+const rotaAqui = (id) => S.escopo === 'todos' ? `#/candidatos${id ? '/' + id : ''}` : rotaVaga(S.vagaId, id);
+function entra(escopo, vagaId) {
+  // quem chega por uma etapa, faixa de nota ou fila de decisão vê a lista filtrada (sem mudar a preferência salva)
+  const veio = S.fila && (S.fila.grupo || S.fila.classe);
+  Object.assign(S, { escopo, vagaId, sel: new Set(), f: { ...FILTRO(), ...(S.fila || {}) }, fila: null, modo: veio ? 'lista' : lerModo() });
+  fechaFicha(); telaTopo(); window.scrollTo(0, 0); escopa(); telaVaga();
+}
 async function rota() {
   const p = decodeURIComponent(location.hash).split('/').slice(1);
-  const vagaId = p[0] === 'vaga' && p[2] ? `${p[1]}/${p[2]}` : null, id = p[3] || null;
-  if (!vagaId) {
-    Object.assign(S, { vagaId: null, abertoId: null, cands: [] });
-    fechaFicha(); telaTopo(); window.scrollTo(0, 0); telaGeral(); return;
-  }
-  if (!S.vagas.some((v) => v.id === vagaId)) { location.replace('#/'); return; }
-  if (vagaId !== S.vagaId) {
-    Object.assign(S, { vagaId, cands: [], sel: new Set(), f: { ...FILTRO(), grupo: S.fila || '' }, fila: null });
-    fechaFicha(); telaTopo(); window.scrollTo(0, 0);
-    $('#miolo').innerHTML = h`<p class="carrega" role="status">Carregando as aplicações…</p>`;
-    try { await carregaVaga(vagaId); } catch (e) { return erroTela(e, () => { S.vagaId = null; rota(); }); }
-    if (S.vagaId !== vagaId) return;
-    telaVaga();
+  let id = null;
+  if (p[0] === 'candidatos') {
+    id = p[1] || null;
+    if (S.escopo !== 'todos') entra('todos', null);
+  } else {
+    const vagaId = p[0] === 'vaga' && p[2] ? `${p[1]}/${p[2]}` : null; id = p[3] || null;
+    if (!vagaId) {
+      Object.assign(S, { escopo: null, vagaId: null, abertoId: null, cands: [] });
+      fechaFicha(); telaTopo(); window.scrollTo(0, 0); telaGeral(); return;
+    }
+    if (!S.vagas.some((v) => v.id === vagaId)) { location.replace('#/'); return; }
+    if (vagaId !== S.vagaId || S.escopo !== 'vaga') entra('vaga', vagaId);
   }
   if (id && S.cands.some((c) => c.id === id)) abreFicha(id); else fechaFicha();
 }
@@ -145,17 +169,50 @@ function telaTopo() {
   const v = S.vagas.find((x) => x.id === S.vagaId);
   $('#topo').innerHTML = h`<div class="caber">
     <a href="#/" aria-label="Trevi Recruiter, visão geral"><img src="marca/logo-verde.png" alt="" width="67" height="38"></a>
-    <a class="ir geral-l ${!v && 'aqui'}" href="#/" ${!v && cru('aria-current="page"')}>Visão geral</a>
+    <a class="ir geral-l ${!v && 'aqui'}" href="#/" ${!v && cru('aria-current="page"')}>Painel</a>
     <details class="menu"><summary class="ir ${v && 'aqui'}"><span>${v ? `${v.cargo}, ${v.cliente}` : 'Vagas'}</span>${ico('desce')}</summary><div>
-      ${S.vagas.map((x) => { const n = total(x, ['nova', 'revisao']); return h`<a href="${rotaVaga(x.id)}"><span><b>${x.cargo}</b><span class="sub">${x.cliente}</span></span>${n > 0 && h`<span class="qtd">${n} para ver</span>`}</a>`; })}</div></details>
+      ${S.vagas.map((x) => { const n = total(x, ['nova', 'revisao']); return h`<a href="${rotaVaga(x.id)}"><i class="m-bola" style="${estiloMarca(x)}"></i><span><b>${x.cargo}</b><span class="sub">${x.cliente}</span></span>${n > 0 && h`<span class="qtd">${n} para ver</span>`}</a>`; })}</div></details>
     <details class="menu fim"><summary aria-label="Menu de ${S.eu.nome}"><span class="rosto">${iniciais(S.eu.nome)}</span></summary><div>
       <a href="implementacao.html">Implementação</a><a href="docs.html">Documentos</a><button id="sair">Sair</button></div></details></div>`;
   $('#sair').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
 }
 document.addEventListener('click', (e) => { document.querySelectorAll('.menu[open]').forEach((m) => { if (!m.contains(e.target) || e.target.closest('.menu > div a')) m.open = false; }); });
 
-const nota = (c, tam = '') => { const k = c.classe || c.nc?.classe; return c.nota == null ? h`<span class="nota sem ${tam}">Sem nota</span>` : h`<span class="nota ${String(k || 'C')[0]} ${tam}">${num(c.nota)}<i aria-label="Classe ${k}">${k}</i></span>`; };
-const selo = (est) => h`<span class="selo ${['reprovada', 'desistiu', 'duplicada'].includes(est) ? 'fora' : est}">${ESTAGIOS[est] || est}</span>`;
+// identidade de cada cliente, a mesma dos formulários (trevi-vagas/gerador/temas.json)
+const MARCAS = {
+  'w2-club': { fundo: '#012E40', texto: '#F0F4E7', cor: '#7EBFBF', icone: 'marca/clientes/w2-icone.svg', nome: 'W2 CLUB', fonte: "'Inter Tight', sans-serif" },
+  'mmi-clinic': { fundo: '#F5F1EC', texto: '#2C2420', cor: '#A57C5B', icone: 'marca/clientes/mmi-icone.png', mascara: '#2C2420', nome: 'MMI CLINIC', largura: 30 },
+  visus: { fundo: '#10231D', texto: '#E6F0ED', cor: '#C6A662', imagem: 'marca/clientes/visus-logo.png' },
+  teleimagem: { fundo: '#0B0C0E', texto: '#FFFFFF', cor: '#00E5A0', ponto: true, nome: 'Teleimagem' },
+};
+const slugDe = (v) => String(v?.id || v || '').split('/')[0];
+const marcaDe = (v) => MARCAS[slugDe(v)] || { fundo: '#1A3A2A', texto: '#F7F8F5', cor: '#A8D5B5', nome: v?.cliente || slugDe(v) };
+const estiloMarca = (v) => { const m = marcaDe(v); return `--m-fundo:${m.fundo};--m-texto:${m.texto};--m-cor:${m.cor}`; };
+function logo(v) {
+  const m = marcaDe(v), nome = v?.cliente || m.nome;
+  const corpo = m.imagem ? h`<img src="${m.imagem}" alt="">`
+    : m.ponto ? h`<i class="m-ponto"></i><span class="m-nome" style="text-transform:none;letter-spacing:-.01em">${m.nome}</span>`
+    : m.icone ? h`<i class="m-ico" style="${`-webkit-mask-image:url(${m.icone});mask-image:url(${m.icone});background:${m.mascara || m.cor};width:${m.largura || 24}px`}"></i><span class="m-nome">${m.nome}</span>`
+    : h`<span class="m-nome">${m.nome}</span>`;
+  return h`<span class="logo" style="${estiloMarca(v)}" title="${nome}" role="img" aria-label="${nome}">${corpo}</span>`;
+}
+function cartaoVaga(v) {
+  const cs = S.todos.filter((c) => c.vaga_id === v.id), n = cs.length, p = prazo(v), em = (l) => cs.filter((c) => l.includes(c.estagio)).length;
+  const q = { fin: em(['finalista', 'contratada']), ent: em(['entrevista']), din: em(DINAMICA), dec: em(['revisao']), nov: em(['nova']), ana: em(['revisao', 'pendente', 'reserva']), fora: em(GRUPOS.at(-1).est) };
+  const balde = (e) => ['finalista', 'contratada'].includes(e) ? 'p-fin' : e === 'entrevista' ? 'p-ent' : DINAMICA.includes(e) ? 'p-din' : e === 'nova' ? 'p-nov' : GRUPOS.at(-1).est.includes(e) ? 'p-fora' : 'p-ana';
+  const ORD = ['p-fin', 'p-ent', 'p-din', 'p-ana', 'p-nov', 'p-fora'], ordem = cs.map((c) => balde(c.estagio)).sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
+  const meta = Math.max(META_APLICACOES, n);
+  return h`<a class="vg" href="${rotaVaga(v.id)}" style="${estiloMarca(v)}">
+    <header class="vg-m">${logo(v)}<span class="vg-dia">${p.texto}</span></header>
+    <div class="vg-c"><div class="vg-t"><div><h3>${v.cargo}</h3><p class="sub">${v.cliente}${v.status !== 'aberta' ? `, ${v.status}` : ''} · ${plural(v.posicoes || 1, 'contratação', 'contratações')}</p></div>
+      <p class="tot"><b>${n}</b><span class="sub">de ${meta} aplicações</span></p></div>
+      <div class="cem" aria-hidden="true">${Array.from({ length: meta }, (_, i) => cru(ordem[i] ? `<i class="${ordem[i]}"></i>` : '<i></i>'))}</div>
+      <ul class="chave"><li class="p-nov">Novas <b>${q.nov}</b></li><li class="p-ana">Em análise <b>${q.ana}</b></li><li class="p-din">Dinâmica <b>${q.din}</b></li><li class="p-ent">Entrevista <b>${q.ent}</b></li><li class="p-fin">Finalistas <b>${q.fin}</b></li>${q.fora > 0 && h`<li class="p-fora">Encerradas <b>${q.fora}</b></li>`}</ul>
+      <footer><span>${q.dec + q.nov > 0 ? h`<b>${q.dec + q.nov}</b> para ver` : 'Nada para ver agora'}</span><span class="${p.venceu && 'venceu'}">Até ${dataCurta(v.prazo)}</span></footer></div></a>`;
+}
+
+const nota = (c, tam = '') => { const k = c.classe || c.nc?.classe; return c.nota == null ? h`<span class="nota sem ${tam}">Sem nota</span>` : h`<span class="nota ${classeC(c)} ${tam}" title="Classe ${k || classeDe(c.nota)}">${num(c.nota)}<i>%</i></span>`; };
+const selo = (est) => h`<span class="selo g-${grupoDe(est).id}">${ESTAGIOS[est] || est}</span>`;
 const pontos = (n, max = 100, anda = 0) => h`<span class="pontos" aria-hidden="true">${Array.from({ length: Math.min(n, max) }, (_, i) => anda ? h`<i style="animation-delay:${anda + i * 8}ms"></i>` : cru('<i></i>'))}</span>`;
 function prazo(v) {
   const d = Math.round((dia(new Date().toLocaleDateString('sv-SE')) - dia(v.aberta_em)) / 864e5) + 1;
@@ -164,45 +221,152 @@ function prazo(v) {
 
 const DINAMICA = GRUPOS.find((g) => g.id === 'dinamica').est;
 // quem chegou a cada fase e continua no processo
-const FASES = [['Recebidas', null], ['Triadas', Object.keys(ESTAGIOS).filter((e) => e !== 'nova')], ['Dinâmica', [...DINAMICA, 'entrevista', 'finalista', 'contratada']], ['Entrevista', ['entrevista', 'finalista', 'contratada']], ['Finalistas', ['finalista', 'contratada']]];
+const FASES = [
+  { id: '', nome: 'Aplicações', ico: 'pessoas', est: null },
+  { id: 'triadas', nome: 'Triadas', rotulo: 'Triadas', ico: 'filtro', est: Object.keys(ESTAGIOS).filter((e) => e !== 'nova') },
+  { id: 'f-dinamica', nome: 'Dinâmica', rotulo: 'Dinâmica em diante', ico: 'grupo', est: [...DINAMICA, 'entrevista', 'finalista', 'contratada'] },
+  { id: 'f-entrevista', nome: 'Entrevista', rotulo: 'Entrevista em diante', ico: 'conversa', est: ['entrevista', 'finalista', 'contratada'] },
+  { id: 'f-finalistas', nome: 'Finalistas', rotulo: 'Finalistas e contratadas', ico: 'estrela', est: ['finalista', 'contratada'] },
+  { id: 'contratadas', nome: 'Contratadas', ico: 'trofeu', est: ['contratada'] },
+];
+const grupoPorId = (id) => GRUPOS.find((g) => g.id === id) || FASES.find((f) => f.id && f.id === id);
+// os passos que fazem sentido num cartão: avançar, WhatsApp e reprovar
+const CURTO = { dinamica: 'Dinâmica', convidada: 'Convidada', confirmada: 'Confirmou', dinamica_feita: 'Participou', entrevista: 'Entrevista', finalista: 'Finalista', contratada: 'Contratar', reserva: 'Reserva' };
+
+function cabecalho(aba) {
+  const clientes = [...new Set(S.vagas.map((v) => v.cliente))].sort(), vs = S.vagas.filter((v) => !S.g.cliente || v.cliente === S.g.cliente);
+  return h`<header class="pagina"><div class="pagina-l"><h1>Recrutamento</h1>
+    <div class="globais">
+      <select data-gf="periodo" aria-label="Período">${opc(S.g.periodo, PERIODOS)}</select>
+      <select data-gf="cliente" aria-label="Empresa">${opc(S.g.cliente, [['', 'Todas as empresas'], ...clientes.map((c) => [c, c])])}</select>
+      <select data-gf="vaga" aria-label="Vaga">${opc(S.g.vaga, [['', 'Todas as vagas'], ...vs.map((v) => [v.id, `${v.cargo}, ${v.cliente}`])])}</select>
+    </div></div>
+    <nav class="abas-p" aria-label="Seções do painel"><a href="#/" ${aba === 'geral' && cru('aria-current="page"')}>Visão geral</a><a href="#/candidatos" ${aba === 'candidatos' && cru('aria-current="page"')}>Candidatos <span class="qtd">${globais().length}</span></a></nav></header>`;
+}
 
 function telaGeral() {
   document.title = 'Trevi Recruiter';
-  const soma = (est) => S.vagas.reduce((a, v) => a + total(v, est), 0), novas = soma(['nova']), dec = soma(['revisao']), tudo = soma();
-  const maisNovas = [...S.vagas].sort((a, b) => total(b, ['nova']) - total(a, ['nova']))[0];
-  const titulo = dec ? `${plural(dec, 'pessoa espera', 'pessoas esperam')} a sua decisão` : novas ? `${plural(novas, 'aplicação nova', 'aplicações novas')} para triar` : tudo ? 'Tudo em dia por aqui' : 'Nenhuma aplicação ainda';
-  const apoio = dec ? `A triagem já avaliou cada uma e parou onde a escolha é sua.${novas ? ` Outras ${novas} ainda vão ser triadas.` : ''}` : tudo ? `${plural(tudo, 'aplicação recebida', 'aplicações recebidas')} em ${plural(S.vagas.length, 'vaga', 'vagas')}.` : 'Elas aparecem aqui assim que alguém enviar um formulário.';
-  const maior = Math.max(1, tudo), escala = Math.min(1, 100 / maior), vg = (c) => S.vagas.find((x) => x.id === c.vaga_id);
-  $('#miolo').innerHTML = h`
-    <div class="geral"><div class="caber">
-      <section class="capa escuro ${S.animar && 'anima'}"><div><h1>${titulo}</h1><p class="sub">${apoio}</p>
-        ${dec ? h`<a class="bt ambar gd" data-fila="decisao" href="${rotaVaga(S.decidir[0].vaga_id, S.decidir[0].id)}">Decidir agora<i>${ico('seta')}</i></a>` : novas > 0 && h`<a class="bt ambar gd" data-fila="novas" href="${rotaVaga(maisNovas.id)}">Ver as novas<i>${ico('seta')}</i></a>`}</div>
-        <ul class="funil-v" aria-label="Funil de todas as vagas">${FASES.map(([nome, est], i) => { const n = soma(est), d = n ? Math.max(1, Math.round(n * escala)) : 0; return h`<li class="${i === 4 && 'prova'}"><span>${nome}</span><span style="max-width:${[100, 82, 60, 40, 24][i]}%;margin:0 auto">${pontos(d, 100, S.animar ? 80 + i * 160 : 0)}</span><b>${n}</b></li>`; })}</ul></section>
-      ${dec > 0 && h`<h2>Esperando a sua decisão</h2><div class="tres">${S.decidir.slice(0, 6).map((c) => h`
-        <a class="cartao-p" data-fila="decisao" href="${rotaVaga(c.vaga_id, c.id)}">${nota(c)}<span><b>${c.nome}</b><span class="sub">${vg(c) && `${vg(c).cargo}, ${vg(c).cliente}`}</span></span>
-          <span class="porque">${ico('alerta')}<span>${((t) => t.charAt(0).toUpperCase() + t.slice(1))((c.proxima_acao || c.motivo || '').replace(/^Ramon decide:?\s*/, '') || 'Decidir a próxima etapa')}</span></span></a>`)}</div>`}
-    </div></div>
-    <section class="faixa salvia"><div class="caber"><h2>Vagas</h2><div class="duas">${S.vagas.map((v) => {
-      const n = total(v), p = prazo(v), q = [total(v, ['finalista', 'contratada']), total(v, ['entrevista']), total(v, DINAMICA)], f = n > 100 ? 100 / n : 1;
-      const cor = []; q.forEach((x, i) => { for (let k = 0; k < Math.ceil(x * f); k++) cor.push('p' + (4 - i)); }); while (cor.length < Math.min(100, n)) cor.push('p1');
-      return h`<a class="cartao-v" href="${rotaVaga(v.id)}"><header><div><h3>${v.cargo}</h3><p class="sub">${v.cliente}${v.status !== 'aberta' && `, ${v.status}`}</p></div><p class="tot sub"><b>${n}</b>de ${META_APLICACOES} aplicações</p></header>
-        <div class="cem" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => cru(`<i class="${cor[i] || ''}"></i>`))}</div>
-        <ul class="chave"><li class="p1">Em triagem ou fora <b>${n - q[0] - q[1] - q[2]}</b></li><li class="p2">Dinâmica <b>${q[2]}</b></li><li class="p3">Entrevista <b>${q[1]}</b></li><li class="p4">Finalistas <b>${q[0]}</b></li></ul>
-        <footer><b class="${p.venceu && 'venceu'}">${p.texto}</b><span>Até ${dataCurta(v.prazo)}</span></footer></a>`; })}</div></div></section>
-    ${S.recentes.length > 0 && h`<section class="faixa"><div class="caber"><h2>Últimas aplicações</h2><div class="bloco">${S.recentes.map((c) => h`
-      <a class="pessoa" href="${rotaVaga(c.vaga_id, c.id)}">${nota(c)}<span><b>${c.nome}</b><br><span class="sub">${[vg(c) && `${vg(c).cargo}, ${vg(c).cliente}`, c.cidade].filter(Boolean).join(' · ')}</span></span>${selo(c.estagio)}<span class="sub">${quando(c.recebido_em)}</span></a>`)}</div></div></section>`}`;
-  S.animar = false;
+  const cs = globais(), vs = vagasG(), ids = new Set(vs.map((v) => v.id)), ini = inicioPeriodo();
+  const em = (est) => cs.filter((c) => !est || est.includes(c.estagio)).length;
+  const dec = cs.filter((c) => c.estagio === 'revisao').sort((a, b) => (b.nota ?? -1) - (a.nota ?? -1)), novas = em(['nova']);
+  const fs = FASES.map((f) => ({ ...f, n: em(f.est) })), fora = em(GRUPOS.at(-1).est), topo = Math.max(1, fs[0].n);
+  const notas = cs.filter((c) => c.nota != null), media = notas.length ? notas.reduce((a, c) => a + c.nota, 0) / notas.length : null;
+  const abertas = vs.filter((v) => v.status === 'aberta'), posicoes = abertas.reduce((a, v) => a + (v.posicoes || 1), 0);
+  const contratadas = S.todos.filter((c) => c.estagio === 'contratada' && abertas.some((v) => v.id === c.vaga_id)).length;
+  const inv = S.inv.filter((i) => ids.has(i.vaga_id) && (!ini || dia(i.dia) >= ini)), investido = inv.reduce((a, i) => a + i.valor, 0);
+  const invEm = S.inv.reduce((m, i) => (i.em > m ? i.em : m), ''), cpl = cs.length && inv.length ? investido / cs.length : null;
+  const taxa = [cpl != null ? `${brl(cpl)} por aplicação` : plural(vs.length, 'vaga', 'vagas'), `${pct(fs[1].n, fs[0].n)} das aplicações`, `${pct(fs[2].n, fs[1].n)} das triadas`,
+    `${pct(fs[3].n, fs[2].n)} da dinâmica`, `${pct(fs[4].n, fs[3].n)} das entrevistas`, `${pct(fs[5].n, fs[4].n)} dos finalistas`];
+  const avisos = [];
+  if (novas) avisos.push(h`<a class="chip" href="#/candidatos" data-fila="novas">${ico('alerta')}${plural(novas, 'aplicação nova espera', 'aplicações novas esperam')} a triagem</a>`);
+  for (const v of abertas) {
+    const n = S.todos.filter((c) => c.vaga_id === v.id).length, p = prazo(v), d = Math.round((Date.now() - dia(v.aberta_em)) / 864e5) + 1;
+    if (p.venceu) avisos.push(h`<a class="chip" href="${rotaVaga(v.id)}">${ico('alerta')}${v.cargo}, ${v.cliente}: prazo vencido</a>`);
+    else if (d >= 3 && n < Math.round(META_APLICACOES * d / 21 / 2)) avisos.push(h`<a class="chip" href="${rotaVaga(v.id)}">${ico('alerta')}${v.cargo}, ${v.cliente}: ${plural(n, 'aplicação', 'aplicações')} no dia ${d} de 21</a>`);
+  }
+  if (media != null && media < 65) avisos.push(h`<span class="chip">${ico('alerta')}Qualidade média abaixo de 65</span>`);
+  const kpi = (rot, val, sub, cls = '') => h`<section class="kpi ${cls}"><h3>${rot}</h3><p class="val">${val}</p><p class="sub">${sub}</p></section>`;
+  const FX = [['A', '80% ou mais'], ['B', '65% a 79%'], ['C', '50% a 64%'], ['D', 'Abaixo de 50%'], ['?', 'Sem nota, ainda na triagem']].map(([k, t]) => ({ k, t, n: cs.filter((c) => classeC(c) === k).length }));
+  const ab = FX[0].n + FX[1].n;
+  $('#miolo').innerHTML = h`<div class="caber painel">
+    ${dec.length > 0 && h`<a class="decide escuro" href="#/candidatos/${dec[0].id}" data-fila="decisao">
+      <span class="rostos" aria-hidden="true">${dec.slice(0, 3).map((c) => h`<i>${iniciais(c.nome)}</i>`)}${dec.length > 3 && h`<i>+${dec.length - 3}</i>`}</span>
+      <span class="txt"><b>${plural(dec.length, 'pessoa espera', 'pessoas esperam')} a sua decisão</b><span>A triagem avaliou e parou onde a escolha é sua. Abre uma por vez, da maior nota para a menor.</span></span>
+      <span class="bt ambar gd">Decidir agora<i>${ico('seta')}</i></span></a>`}
+    ${cabecalho('geral')}
+    ${avisos.length > 0 && h`<div class="chips">${avisos.slice(0, 4)}</div>`}
+    <div class="linha1">
+      <section class="card">
+        <header class="card-t"><h2>Da aplicação à contratação</h2><span class="sub">Clique numa etapa para ver os candidatos</span></header>
+        <ol class="degraus">${fs.map((f, i) => h`<li><a href="#/candidatos" data-fila="${f.id}" class="d${i}"><span class="rot">${ico(f.ico)}${f.nome}</span>
+          <span class="trilho"><b style="width:${Math.max(9, f.n / topo * 100)}%">${f.n}</b></span><span class="taxa">${taxa[i]}</span></a></li>`)}</ol>
+        <a class="perdidos" href="#/candidatos" data-fila="fora">${ico('x')}<span>Encerradas <span class="sub">(reprovadas, desistências e duplicadas)</span></span><b>${fora}</b><span class="sub">${pct(fora, fs[0].n)} das aplicações</span></a>
+      </section>
+      <div class="kpis">
+        ${kpi('Qualidade média', media == null ? '—' : h`${num(media)}%`, notas.length ? `Nota de 0 a 100 de ${plural(notas.length, 'candidato avaliado', 'candidatos avaliados')}` : 'Ninguém avaliado ainda', media == null ? '' : 'q' + classeDe(media))}
+        ${kpi('Vão para a dinâmica', pct(fs[2].n, fs[1].n), `${fs[2].n} de ${plural(fs[1].n, 'triada', 'triadas')}`)}
+        ${kpi('Vagas abertas', abertas.length, `${plural(new Set(abertas.map((v) => v.cliente)).size, 'empresa', 'empresas')}, ${plural(posicoes, 'pessoa a contratar', 'pessoas a contratar')}`)}
+        ${kpi('Faltam contratar', Math.max(0, posicoes - contratadas), `${contratadas} de ${posicoes} já ${contratadas === 1 ? 'contratada' : 'contratadas'}`)}
+        ${kpi('Custo por aplicação', cpl == null ? '—' : brl(cpl), cpl == null ? 'Sem investimento no período' : `${brl(investido)} ÷ ${plural(cs.length, 'aplicação', 'aplicações')}`)}
+        ${kpi('Investido em anúncios', brl(investido), invEm ? `Meta Ads, atualizado em ${dataHora(invEm)}` : 'Sem dados de anúncio ainda')}
+      </div>
+    </div>
+    <div class="linha2">
+      <section class="card">
+        <header class="card-t"><h2>Aplicações, dinâmica, entrevistas e contratações</h2>
+          <div class="troca" role="group" aria-label="Agrupar por">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, t]) => h`<button data-serie="${k}" aria-pressed="${S.serie === k}">${t}</button>`)}</div></header>
+        <ul class="legenda"><li class="l-ap">Aplicações</li><li class="l-din">Selecionadas para a dinâmica</li><li class="l-ent">Entrevistas</li><li class="l-con">Contratações</li></ul>
+        <div id="graf" class="graf"></div>
+      </section>
+      <section class="card">
+        <header class="card-t"><h2>Qualidade dos candidatos</h2></header>
+        <p class="sub">Nota da triagem pela régua de cada vaga. Clique numa faixa para ver quem está nela.</p>
+        <div class="media-q"><b class="q${media == null ? '' : classeDe(media)}">${media == null ? '—' : num(media) + '%'}</b><span>nota média${notas.length > 0 && h`<br>A e B somam ${pct(ab, notas.length)} dos avaliados`}</span></div>
+        <div class="pilha-q" role="img" aria-label="Distribuição por classe">${FX.filter((f) => f.n).map((f) => h`<i class="c${f.k === '?' ? 'x' : f.k}" style="flex:${f.n}"></i>`)}</div>
+        <ul class="faixas">${FX.map((f) => h`<li><a href="#/candidatos" data-fila="" data-classe="${f.k}"><i class="c${f.k === '?' ? 'x' : f.k}"></i><span>${f.k === '?' ? f.t : h`Classe ${f.k} <span class="sub">${f.t}</span>`}</span><b>${f.n}</b><span class="sub">${pct(f.n, cs.length)}</span></a></li>`)}</ul>
+      </section>
+    </div>
+    <section class="vagas-g"><header class="card-t"><h2>Vagas</h2><span class="sub">${plural(vs.length, 'vaga', 'vagas')}, meta de ${META_APLICACOES} aplicações cada</span></header>
+      <div class="vgs">${vs.map(cartaoVaga)}</div></section></div>`;
+  desenhaGraf();
 }
 
+// gráfico: linhas para aplicações e dinâmica, barras para entrevistas e contratações
+function seriesGraf() {
+  const cs = globais(), ids = new Set(vagasG().map((v) => v.id)), ini = inicioPeriodo(), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const comeco = ini || new Date(Math.min(hoje, ...vagasG().map((v) => dia(v.aberta_em)), ...cs.map((c) => dia(c.recebido_em))));
+  const chave = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); if (S.serie === 'semana') x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); if (S.serie === 'mes') x.setDate(1); return x.getTime(); };
+  const baldes = new Map();
+  for (let d = new Date(chave(comeco)); d <= hoje; S.serie === 'mes' ? d.setMonth(d.getMonth() + 1) : d.setDate(d.getDate() + (S.serie === 'semana' ? 7 : 1))) baldes.set(chave(d), { t: chave(d), ap: 0, din: 0, ent: 0, con: 0 });
+  const soma = (d, k) => { const b = baldes.get(chave(d)); if (b) b[k]++; };
+  for (const c of cs) soma(dia(c.recebido_em), 'ap');
+  const vagaDe = new Map(S.todos.map((c) => [c.id, c.vaga_id])), visto = new Set();
+  for (const e of S.eventos) {
+    const k = { dinamica: 'din', entrevista: 'ent', contratada: 'con' }[e.para], q = new Date(e.criado_em);
+    if (!k || !ids.has(vagaDe.get(e.candidato_id)) || (ini && q < ini) || visto.has(e.candidato_id + k)) continue;
+    visto.add(e.candidato_id + k); soma(q, k);
+  }
+  return [...baldes.values()];
+}
+function desenhaGraf() {
+  const alvo = $('#graf'); if (!alvo) return;
+  const B = seriesGraf(), W = Math.max(280, alvo.clientWidth), H = 260, m = { t: 12, r: 12, b: 28, l: 34 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const maior = Math.max(4, ...B.flatMap((b) => [b.ap, b.din, b.ent, b.con]));
+  const passo = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((p) => maior / p <= 5) || Math.ceil(maior / 5), topo = Math.ceil(maior / passo) * passo;
+  const y = (v) => m.t + ih - v / topo * ih, larg = iw / B.length, x = (i) => m.l + larg * (i + .5);
+  const rot = (t) => { const d = new Date(t); return S.serie === 'mes' ? d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }); };
+  const cada = Math.ceil(B.length / Math.max(2, Math.floor(iw / 56))), bw = Math.max(2, Math.min(14, larg / 3 - 2));
+  const barra = (cx, v, cls) => { if (!v) return ''; const x0 = cx, y0 = y(v), hh = m.t + ih - y0, r = Math.min(3, bw / 2, hh); return `<path class="${cls}" d="M${x0},${m.t + ih}V${y0 + r}q0,-${r} ${r},-${r}h${bw - 2 * r}q${r},0 ${r},${r}V${m.t + ih}z"/>`; };
+  const linha = (k, cls) => `<polyline class="${cls}" points="${B.map((b, i) => `${x(i)},${y(b[k])}`).join(' ')}"/>`;
+  let svg = '';
+  for (let v = 0; v <= topo; v += passo) svg += `<line class="grade" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text class="eixo" x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  B.forEach((b, i) => { svg += barra(x(i) - bw - 1, b.ent, 'b-ent') + barra(x(i) + 1, b.con, 'b-con'); if (i % cada === 0) svg += `<text class="eixo" x="${x(i)}" y="${H - 8}" text-anchor="middle">${rot(b.t)}</text>`; });
+  svg += linha('din', 'l-din') + linha('ap', 'l-ap');
+  if (B.length <= 45) B.forEach((b, i) => { svg += `<circle class="p-ap" cx="${x(i)}" cy="${y(b.ap)}" r="3.5"/><rect class="p-din" x="${x(i) - 3}" y="${y(b.din) - 3}" width="6" height="6"/>`; });
+  svg += `<line id="guia" class="guia" x1="0" x2="0" y1="${m.t}" y2="${m.t + ih}" hidden/>`;
+  alvo.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Gráfico por ${S.serie}: aplicações, dinâmica, entrevistas e contratações">${svg}</svg><div class="dica" hidden></div>`;
+  const dica = $('.dica', alvo), guia = $('#guia', alvo), sv = $('svg', alvo);
+  sv.onmousemove = (e) => {
+    const r = sv.getBoundingClientRect(), i = Math.min(B.length - 1, Math.max(0, Math.floor((e.clientX - r.left - m.l) / larg))), b = B[i];
+    guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.hidden = false;
+    dica.innerHTML = h`<b>${S.serie === 'semana' ? 'Semana de ' + rot(b.t) : S.serie === 'mes' ? new Date(b.t).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }) : dataCurta(new Date(b.t).toISOString())}</b>
+      <span class="l-ap">Aplicações <b>${b.ap}</b></span><span class="l-din">Dinâmica <b>${b.din}</b></span><span class="l-ent">Entrevistas <b>${b.ent}</b></span><span class="l-con">Contratações <b>${b.con}</b></span>`.s;
+    dica.hidden = false; const dx = x(i) + 14; dica.style.left = (dx + 180 > W ? x(i) - 194 : dx) + 'px'; dica.style.top = m.t + 'px';
+  };
+  sv.onmouseleave = () => { dica.hidden = true; guia.hidden = true; };
+}
+let medida; window.addEventListener('resize', () => { clearTimeout(medida); medida = setTimeout(desenhaGraf, 120); });
+
 const vagaAtual = () => S.vagas.find((v) => v.id === S.vagaId);
+const vagaDe = (c) => S.vagas.find((v) => v.id === c.vaga_id);
 const origemDe = (c) => c.utm.utm_source ? `Anúncio ou link: ${[c.utm.utm_source, c.utm.utm_campaign, c.utm.utm_content].filter(Boolean).join(' / ')}` : c.respostas.origem || 'Não informada';
 const alertasDe = (c) => [...(c.nc.alertas || []).map((a) => a.texto), c.repetida && c.estagio !== 'duplicada' && 'Mesmo e-mail ou WhatsApp em outra aplicação desta vaga'].filter(Boolean);
 
 function filtrados() {
-  const f = S.f, g = GRUPOS.find((x) => x.id === f.grupo), b = semAcento(f.busca).trim(), bd = digitos(f.busca);
+  const f = S.f, g = grupoPorId(f.grupo), b = semAcento(f.busca).trim(), bd = digitos(f.busca);
   const ordem = f.ordem || (S.cands.some((c) => c.nota != null) ? 'nota' : 'recentes');
   return S.cands.filter((c) => (!g || S.modo === 'etapas' || g.est.includes(c.estagio))
-    && (!f.classe || (f.classe === '?' ? c.nota == null : String(c.nc.classe || '').includes(f.classe)))
+    && (!f.classe || classeC(c) === f.classe)
     && (!f.origem || origemDe(c) === f.origem)
     && (!b || semAcento([c.nome, c.email, c.cidade, c.respostas.area, c.respostas.caso, c.justificativa].join(' ')).includes(b) || (bd.length > 3 && digitos(c.whatsapp).includes(bd))))
     .sort((x, y) => ordem === 'nota' ? (y.nota ?? -1) - (x.nota ?? -1) || x.nome.localeCompare(y.nome, 'pt-BR')
@@ -211,20 +375,20 @@ function filtrados() {
 }
 
 function telaVaga() {
-  const v = vagaAtual(), p = prazo(v), origens = [...new Set(S.cands.map(origemDe))].sort();
-  document.title = `${v.cargo}, ${v.cliente} · Trevi`;
-  const opc = (atual, l) => l.map(([k, t]) => h`<option value="${k}" ${k === atual && cru('selected')}>${t}</option>`);
-  $('#miolo').innerHTML = h`<div class="caber vaga">
-    <header class="vaga-t"><div><h1>${v.cargo}</h1><p class="sub">${v.cliente} · ${p.texto}, até ${dataCurta(v.prazo)}</p></div>
+  const todos = S.escopo === 'todos', v = vagaAtual(), origens = [...new Set(S.cands.map(origemDe))].sort();
+  document.title = todos ? 'Candidatos · Trevi Recruiter' : `${v.cargo}, ${v.cliente} · Trevi`;
+  $('#miolo').innerHTML = h`<div class="caber ${todos ? 'painel' : 'vaga'}">
+    ${todos ? cabecalho('candidatos') : h`<header class="vaga-t"><div>${logo(v)}<h1>${v.cargo}</h1><p class="sub">${v.cliente} · ${prazo(v).texto}, até ${dataCurta(v.prazo)}</p></div>
       <div class="acoes">${url(v.link) && h`<button class="bt" id="copiar">${ico('link')}Copiar link</button>`}
-        <button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button></div></header>
+        <button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button></div></header>`}
     <div class="funil escuro" role="group" aria-label="Filtrar por etapa" id="funil"></div>
     <div class="filtros">
       <label class="busca">${ico('busca')}<input type="search" id="busca" placeholder="Buscar por nome, cidade, telefone ou resposta" aria-label="Buscar aplicação" value="${S.f.busca}"></label>
-      <select id="classe" aria-label="Classe">${opc(S.f.classe, [['', 'Todas as classes'], ['A', 'Classe A'], ['B', 'Classe B'], ['C', 'Classe C'], ['D', 'Classe D'], ['?', 'Sem nota']])}</select>
+      <select id="classe" aria-label="Classe">${opc(S.f.classe, [['', 'Todas as classes'], ['A', 'A: 80% ou mais'], ['B', 'B: 65% a 79%'], ['C', 'C: 50% a 64%'], ['D', 'D: abaixo de 50%'], ['?', 'Sem nota']])}</select>
       <select id="origem" aria-label="Origem" style="width:186px">${opc(S.f.origem, [['', 'Todas as origens'], ...origens.map((o) => [o, o])])}</select>
       <select id="ordem" aria-label="Ordenar">${opc(S.f.ordem || (S.cands.some((c) => c.nota != null) ? 'nota' : 'recentes'), [['nota', 'Maior nota'], ['recentes', 'Mais recentes'], ['antigas', 'Mais antigas'], ['nome', 'Nome']])}</select>
       <div class="troca" role="group" aria-label="Visualização"><button data-modo="lista">Lista</button><button data-modo="etapas">Etapas</button></div>
+      ${todos && h`<button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button>`}
     </div>
     <div id="lista"></div><div id="lote"></div></div>`;
   $('#busca').oninput = (e) => { S.f.busca = e.target.value; telaLista(); };
@@ -240,20 +404,28 @@ function telaLista() {
   for (const id of S.sel) if (!l.some((c) => c.id === id)) S.sel.delete(id); // nunca mover quem está fora da vista
   document.querySelectorAll('.troca button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === S.modo));
   $('#funil').hidden = S.modo === 'etapas';
-  $('#funil').innerHTML = h`${[{ id: '', nome: 'Todas', n: S.cands.length }, ...GRUPOS.map((g) => ({ ...g, n: S.cands.filter((c) => g.est.includes(c.estagio)).length }))]
-    .map((g) => h`<button data-g="${g.id}" class="${!g.n && 'zero'} ${['finalistas', 'contratadas'].includes(g.id) && 'prova'}" aria-pressed="${S.f.grupo === g.id}"><b>${g.n}</b>${g.nome}${pontos(g.n, 84)}</button>`)}`;
-  if (!S.cands.length) $('#lista').innerHTML = h`<div class="bloco"><p class="vazio">Nenhuma aplicação nesta vaga ainda.<br>Divulgue o link da vaga para começar a receber.</p></div>`;
+  const fase = FASES.find((x) => x.id && x.id === S.f.grupo && !GRUPOS.some((g) => g.id === x.id));
+  $('#funil').innerHTML = h`${[{ id: '', nome: 'Todas', n: S.cands.length }, ...(fase ? [{ ...fase, nome: fase.rotulo, n: S.cands.filter((c) => fase.est.includes(c.estagio)).length }] : []), ...GRUPOS.map((g) => ({ ...g, n: S.cands.filter((c) => g.est.includes(c.estagio)).length }))]
+    .map((g) => h`<button data-g="${g.id}" class="${!g.n && 'zero'} t-${g.id || 'todas'}" aria-pressed="${S.f.grupo === g.id}"><b>${g.n}</b>${g.nome}${pontos(g.n, 84)}</button>`)}`;
+  if (!S.cands.length) $('#lista').innerHTML = h`<div class="bloco"><p class="vazio">${S.escopo === 'todos' ? 'Nenhuma aplicação com esses filtros de período, empresa e vaga.' : h`Nenhuma aplicação nesta vaga ainda.<br>Divulgue o link da vaga para começar a receber.`}</p></div>`;
   else if (S.modo === 'etapas') $('#lista').innerHTML = h`<div class="etapas" id="etapas">${GRUPOS.map((g) => { const cs = l.filter((c) => g.est.includes(c.estagio)); return h`
-    <section class="coluna" data-est="${g.est[0]}" data-g="${g.id}"><h3>${g.nome}<span>${cs.length}</span></h3><div class="pilha">
-      ${cs.map((c) => h`<button class="cartao" draggable="true" data-id="${c.id}"><span><strong>${c.nome}</strong>
-        <span class="sub">${[c.cidade, c.respostas.pretensao].filter(Boolean).join(' · ')}</span>${g.est.length > 1 && selo(c.estagio)}</span>${c.nota != null && nota(c, 'mini')}</button>`)}</div></section>`; })}</div>`;
+    <section class="coluna t-${g.id}" data-est="${g.est[0]}" data-g="${g.id}"><h3>${g.nome}<span>${cs.length}</span></h3><div class="pilha">
+      ${cs.map((c) => { const pr = (PASSOS[c.estagio] || [])[0], z = zap(c, vagaDe(c)), al = alertasDe(c).length;
+        return h`<div class="cartao" draggable="true" data-id="${c.id}">
+        <button class="abre"><strong>${c.nome}</strong>${S.escopo === 'todos' && h`<span class="c-m">${logo(vagaDe(c))}</span>`}<span class="sub">${[c.cidade, c.respostas.pretensao].filter(Boolean).join(' · ')}</span>
+          ${(g.est.length > 1 || al > 0) && h`<span class="marcas">${g.est.length > 1 && selo(c.estagio)}${al > 0 && h`<span class="alerta" title="${alertasDe(c).join(' · ')}">${ico('alerta')}${plural(al, 'alerta', 'alertas')}</span>`}</span>`}</button>
+        ${c.nota != null && nota(c, 'mini')}
+        <div class="rapido">${pr && h`<button class="mini avanca" data-mover="${pr[0]}" title="${pr[1]}">${CURTO[pr[0]] || pr[1]}${ico('seta')}</button>`}
+          ${z && h`<a class="mini" href="${z}" target="_blank" rel="noopener noreferrer" title="Mandar mensagem no WhatsApp" aria-label="WhatsApp de ${c.nome}">${ico('zap')}</a>`}
+          ${(PASSOS[c.estagio] || []).some((x) => x[0] === 'reprovada') && h`<button class="mini fora" data-mover="reprovada" title="Reprovar" aria-label="Reprovar ${c.nome}">${ico('x')}</button>`}</div>
+        </div>`; })}</div></section>`; })}</div>`;
   else if (!l.length) $('#lista').innerHTML = h`<div class="bloco"><div class="vazio"><p>${S.f.grupo && !S.f.busca && !S.f.classe && !S.f.origem ? 'Ninguém nesta etapa agora.' : 'Nenhuma aplicação com esses filtros.'}</p><button class="bt" id="limpar">Ver todas</button></div></div>`;
   else $('#lista').innerHTML = h`<div class="bloco">
-    <div class="linha cab"><input type="checkbox" id="todos" aria-label="Selecionar todas" ${S.sel.size === l.length && cru('checked')}><span>Nota</span><span>Nome</span><span class="some">Experiência</span><span class="pret">Pretensão</span><span>Etapa</span><span class="quando">Chegou</span></div>
+    <div class="linha cab"><input type="checkbox" id="todos" aria-label="Selecionar todas" ${S.sel.size === l.length && cru('checked')}><span>Nota</span><span>Nome</span><span class="some">${S.escopo === 'todos' ? 'Vaga' : 'Experiência'}</span><span class="pret">Pretensão</span><span>Etapa</span><span class="quando">Chegou</span></div>
     ${l.map((c) => { const al = alertasDe(c); return h`<div class="linha ${S.sel.has(c.id) && 'marcada'}" data-id="${c.id}">
       <input type="checkbox" aria-label="Selecionar ${c.nome}" ${S.sel.has(c.id) && cru('checked')}>${nota(c)}
-      <div><a class="nome" href="${rotaVaga(S.vagaId, c.id)}">${c.nome}</a><div class="sub">${c.cidade || 'Cidade não informada'}</div></div>
-      <div class="some sub">${c.respostas.area}<br>${c.respostas.tempo_atuacao}</div><div class="pret">${c.respostas.pretensao}</div>
+      <div><a class="nome" href="${rotaAqui(c.id)}">${c.nome}</a><div class="sub">${c.cidade || 'Cidade não informada'}</div></div>
+      <div class="some sub">${S.escopo === 'todos' ? h`<span class="v-l">${logo(vagaDe(c))}${vagaDe(c)?.cargo}</span>` : h`${c.respostas.area}<br>${c.respostas.tempo_atuacao}`}</div><div class="pret">${c.respostas.pretensao}</div>
       <div class="est">${selo(c.estagio)}${al.length > 0 && grupoDe(c.estagio).id !== 'fora' && h`<span class="alerta" title="${al.join('\n')}">${ico('alerta')}${plural(al.length, 'alerta', 'alertas')}</span>`}</div>
       <div class="sub quando" title="${dataHora(c.recebido_em)}">${quando(c.recebido_em)}</div></div>`; })}</div>`;
   if ($('#todos')) $('#todos').indeterminate = S.sel.size > 0 && S.sel.size < l.length;
@@ -267,18 +439,31 @@ function telaLista() {
 const opcoesEstagio = (menos) => Object.entries(ESTAGIOS).filter(([k]) => k !== menos).map(([k, t]) => h`<option value="${k}">${k === 'nova' ? 'Nova (devolver à triagem)' : k === 'revisao' ? 'Sua decisão' : t}</option>`);
 
 $('#miolo').addEventListener('click', (e) => {
+  const mv = e.target.closest('[data-mover]');
+  if (mv) { mover([mv.closest('[data-id]').dataset.id], mv.dataset.mover); return; }
   const fila = e.target.closest('[data-fila]');
-  if (fila) { S.fila = fila.dataset.fila; return; }
+  if (fila) { S.fila = { grupo: fila.dataset.fila, classe: fila.dataset.classe || '' }; return; }
+  const se = e.target.closest('[data-serie]');
+  if (se) { S.serie = se.dataset.serie; document.querySelectorAll('[data-serie]').forEach((b) => b.setAttribute('aria-pressed', b === se)); desenhaGraf(); return; }
   const g = e.target.closest('#funil button');
   if (g) { S.f.grupo = g.dataset.g; S.sel.clear(); telaLista(); $(`#funil [data-g="${g.dataset.g}"]`).focus(); return; }
   if (e.target.id === 'limpar') { S.f = FILTRO(); telaVaga(); return; }
+  if (e.target.closest('.cartao a')) return;
   if (e.target.id === 'todos') { filtrados().forEach((c) => e.target.checked ? S.sel.add(c.id) : S.sel.delete(c.id)); telaLista(); $('#todos').focus(); return; }
   const card = e.target.closest('.cartao');
-  if (card) { location.hash = rotaVaga(S.vagaId, card.dataset.id); return; }
+  if (card) { location.hash = rotaAqui(card.dataset.id); return; }
   const l = e.target.closest('.linha[data-id]');
   if (!l || e.target.closest('a')) return;
   if (e.target.type === 'checkbox') { const id = l.dataset.id; e.target.checked ? S.sel.add(id) : S.sel.delete(id); telaLista(); $(`.linha[data-id="${id}"] input`).focus(); return; }
-  location.hash = rotaVaga(S.vagaId, l.dataset.id);
+  location.hash = rotaAqui(l.dataset.id);
+});
+$('#miolo').addEventListener('change', (e) => {
+  const k = e.target.dataset?.gf; if (!k) return;
+  S.g[k] = e.target.value;
+  if (k === 'cliente' && S.g.cliente && S.g.vaga && !S.vagas.some((v) => v.id === S.g.vaga && v.cliente === S.g.cliente)) S.g.vaga = '';
+  try { localStorage.setItem('trevi-filtro', JSON.stringify(S.g)); } catch {}
+  if (S.escopo === 'todos') { S.sel.clear(); escopa(); telaVaga(); } else telaGeral();
+  $(`[data-gf="${k}"]`)?.focus();
 });
 
 /* arrastar entre etapas */
@@ -318,7 +503,7 @@ async function mover(ids, para) {
   try {
     const r = await api('mover', { ids: alvo.map((c) => c.id), estagio: para, motivo });
     S.sel.clear(); await atualiza();
-    if (prox !== null && S.abertoId === alvo[0].id && !filtrados().some((c) => c.id === S.abertoId)) location.replace(rotaVaga(S.vagaId, prox));
+    if (prox !== null && S.abertoId === alvo[0].id && !filtrados().some((c) => c.id === S.abertoId)) location.replace(rotaAqui(prox));
     avisa(`${quem}: ${ESTAGIOS[para]}`, r.anteriores.length && (async () => { await api('desfazer', { anteriores: r.anteriores }); await atualiza(); avisa('Desfeito'); }));
   } catch (e) { falhou(e, 'A mudança não foi salva. Tente de novo.'); }
 }
@@ -332,23 +517,21 @@ function avisa(texto, desfaz) {
 function falhou(e, texto) { if (['login', 'permissao'].includes(e.message)) return; console.error(e); avisa(texto); }
 
 async function atualiza() {
-  const id = S.vagaId;
-  await Promise.all([carregaResumo(), id && carregaVaga(id)]);
-  if (S.vagaId !== id) return;
+  await carregaResumo();
   telaTopo();
-  if (!id) return telaGeral();
+  if (!S.escopo) return telaGeral();
   if ($('#lista')) telaLista(); else telaVaga();
   if (S.abertoId) { S.historicoDe = null; telaFicha(); }
 }
 
 function baixaCsv() {
-  const v = vagaAtual(), cel = (x) => { let s = String(x ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }; // evita fórmula escondida em resposta
-  const col = [['Nome', (c) => c.nome], ['Etapa', (c) => ESTAGIOS[c.estagio] || c.estagio], ['Nota', (c) => c.nota == null ? '' : num(c.nota)], ['Classe', (c) => c.nc.classe], ['E-mail', (c) => c.email], ['WhatsApp', (c) => c.whatsapp], ['Cidade', (c) => c.cidade],
+  const v = S.escopo === 'vaga' && vagaAtual(), cel = (x) => { let s = String(x ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }; // evita fórmula escondida em resposta
+  const col = [['Nome', (c) => c.nome], ['Vaga', (c) => vagaDe(c) && `${vagaDe(c).cargo}, ${vagaDe(c).cliente}`], ['Etapa', (c) => ESTAGIOS[c.estagio] || c.estagio], ['Nota', (c) => c.nota == null ? '' : num(c.nota)], ['Classe', (c) => c.nc.classe], ['E-mail', (c) => c.email], ['WhatsApp', (c) => c.whatsapp], ['Cidade', (c) => c.cidade],
     ['Área', (c) => c.respostas.area], ['Tempo de atuação', (c) => c.respostas.tempo_atuacao], ['Pretensão', (c) => c.respostas.pretensao], ['Início', (c) => c.respostas.disponibilidade], ['Origem', origemDe], ['Ponto forte', (c) => c.nc.ponto_forte], ['Ponto de atenção', (c) => c.nc.ponto_atencao],
     ['Justificativa', (c) => c.justificativa], ['Recebida em', (c) => dia(c.recebido_em).toLocaleString('pt-BR')]];
   const csv = '\ufeff' + [col.map((c) => cel(c[0])).join(';'), ...filtrados().map((c) => col.map((k) => cel(k[1](c))).join(';'))].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = `aplicacoes-${v.id.replace('/', '-')}-${new Date().toLocaleDateString('sv-SE')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  a.download = `aplicacoes-${v ? v.id.replace('/', '-') : 'todas'}-${new Date().toLocaleDateString('sv-SE')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
 /* ---------- ficha ---------- */
@@ -364,9 +547,9 @@ function abreFicha(id) {
 function fechaFicha() {
   if ($('#ficha').hidden) return;
   $('#ficha').hidden = $('#veu').hidden = true; document.body.style.overflow = ''; S.abertoId = null;
-  const f = voltaFoco && $(`.linha[data-id="${voltaFoco}"] a, .cartao[data-id="${voltaFoco}"]`); if (f) f.focus({ preventScroll: true }); voltaFoco = null;
+  const f = voltaFoco && $(`.linha[data-id="${voltaFoco}"] a, .cartao[data-id="${voltaFoco}"] .abre`); if (f) f.focus({ preventScroll: true }); voltaFoco = null;
 }
-const fechar = () => { location.hash = rotaVaga(S.vagaId); };
+const fechar = () => { location.hash = rotaAqui(); };
 function vizinho(d) { const l = filtrados(), i = l.findIndex((c) => c.id === S.abertoId); return i < 0 ? null : l[i + d]; }
 
 const niveis = (n, max) => h`<span class="niv" role="img" aria-label="${n == null ? 'Não avaliado' : `Nível ${n} de ${max}`}">${Array.from({ length: max }, (_, i) => h`<i class="${n != null && i < n && 'on'}"></i>`)}</span>`;
@@ -374,7 +557,7 @@ const itens = (o) => Object.entries(o || {}).map(([k, t]) => h`<li><span>${k}</s
 
 function telaFicha() {
   const c = S.cands.find((x) => x.id === S.abertoId); if (!c) return fechar();
-  const v = vagaAtual(), nc = c.nc, r = c.respostas, al = alertasDe(c), rasc = $('#anotacao')?.dataset.id === c.id ? $('#anotacao').value : '';
+  const v = vagaDe(c), nc = c.nc, r = c.respostas, al = alertasDe(c), rasc = $('#anotacao')?.dataset.id === c.id ? $('#anotacao').value : '';
   const passos = PASSOS[c.estagio] || [], l = filtrados(), pos = l.findIndex((x) => x.id === c.id), cal = nc.calibracao;
   const extra = Object.keys(r).filter((k) => !['caso', 'ferramentas', 'habilidades'].includes(k) && typeof r[k] !== 'object' && r[k] !== '');
   const anexo = (u, i, t) => url(u) && h`<a class="bt leve" href="${url(u)}" target="_blank" rel="noopener noreferrer">${ico(i)}${t}</a>`;
@@ -402,11 +585,11 @@ function telaFicha() {
   };
   $('#ficha').innerHTML = h`
     <header class="f-topo escuro">
-      <div class="f-nav"><span>${pos >= 0 && `${pos + 1} de ${l.length}${S.f.grupo ? ` em ${GRUPOS.find((g) => g.id === S.f.grupo).nome.toLowerCase()}` : ''}`}</span>
+      <div class="f-nav"><span>${pos >= 0 && `${pos + 1} de ${l.length}${S.f.grupo ? ` em ${(grupoPorId(S.f.grupo)?.rotulo || grupoPorId(S.f.grupo)?.nome || '').toLowerCase()}` : ''}`}</span>
         <button data-viz="-1" aria-label="Aplicação anterior" title="Anterior (K)" ${!vizinho(-1) && cru('disabled')}>${ico('sobe')}</button>
         <button data-viz="1" aria-label="Próxima aplicação" title="Próxima (J)" ${!vizinho(1) && cru('disabled')}>${ico('desce')}</button>
         <button id="fechar" aria-label="Fechar" title="Fechar (Esc)">${ico('x')}</button></div>
-      <div class="f-id"><div><h2>${c.nome}</h2><p class="sub">${[c.cidade, `chegou em ${dataHora(c.recebido_em)}`].filter(Boolean).join(' · ')}</p>${selo(c.estagio)}</div>${nota(c)}</div>
+      <div class="f-id"><div><h2>${c.nome}</h2><p class="sub">${[S.escopo === 'todos' && v && v.cargo, c.cidade, `chegou em ${dataHora(c.recebido_em)}`].filter(Boolean).join(' · ')}</p>${selo(c.estagio)}</div>${nota(c)}</div>
       <div class="f-acoes">${passos.map(([k, t], i) => i === 0 ? h`<button class="bt ambar" data-para="${k}">${t}<i>${ico('seta')}</i></button>` : h`<button class="bt vidro" data-para="${k}">${t}</button>`)}
         <select id="f-para" aria-label="Mover para outra etapa"><option value="">Outra etapa</option>${opcoesEstagio(c.estagio)}</select></div>
     </header>
@@ -446,7 +629,7 @@ function telaHist() {
   $('#hist').innerHTML = h`<ul class="hist">${S.hist.map((e) => h`<li><b>${e.tipo === 'estagio' ? `De ${ESTAGIOS[e.de] || e.de} para ${ESTAGIOS[e.para] || e.para}` : 'Anotação'}</b><span class="sub">${e.autor}, ${dataHora(e.criado_em)}</span>${e.texto && h`<p class="leitura">${e.texto}</p>`}</li>`)}
     <li><b>Aplicação recebida</b><span class="sub">${dataHora(c.recebido_em)}</span></li></ul>`;
 }
-function ir(d) { const p = vizinho(d); if (p) location.replace(rotaVaga(S.vagaId, p.id)); }
+function ir(d) { const p = vizinho(d); if (p) location.replace(rotaAqui(p.id)); }
 $('#veu').onclick = fechar;
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.querySelectorAll('.menu[open]').forEach((m) => { m.open = false; $('summary', m).focus(); });
