@@ -39,7 +39,7 @@ const ICONES = {
   zap: '<path d="M4 20l1.3-4A8 8 0 1 1 8.2 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6.5 8.5 7 8.5-7"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', video: '<rect x="3" y="6" width="12" height="12" rx="1.5"/><path d="m15 11 6-3v8l-6-3"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', seta: '<path d="M5 12h14m-6-6 6 6-6 6"/>', alerta: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5m0 2.5v.01"/>', certo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', pessoas: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.5c1.6.7 2.7 2.3 3 4.5"/>', filtro: '<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>',
+  busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', seta: '<path d="M5 12h14m-6-6 6 6-6 6"/>', alerta: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5m0 2.5v.01"/>', certo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', pessoas: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.5c1.6.7 2.7 2.3 3 4.5"/>', filtro: '<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>', casa: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>', maleta: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17"/>',
   grupo: '<circle cx="12" cy="7" r="2.6"/><circle cx="5.5" cy="13" r="2.2"/><circle cx="18.5" cy="13" r="2.2"/><path d="M8 20c.5-2.3 2-3.6 4-3.6s3.5 1.3 4 3.6"/>', conversa: '<path d="M4 5h16v10H9l-5 4z"/>',
   estrela: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>', trofeu: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
   sobe: '<path d="m6 15 6-6 6 6"/>', desce: '<path d="m6 9 6 6 6-6"/>', baixa: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>',
@@ -54,7 +54,7 @@ const junta = (v) => Array.isArray(v) ? v.map(junta).join('') : v instanceof Htm
 const h = (p, ...v) => cru(p.reduce((a, s, i) => a + s + (i < v.length ? junta(v[i]) : ''), ''));
 const ico = (n) => cru(`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONES[n]}</svg>`);
 const num = (n) => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+const plural = (n, um, varios) => `${n} ${Number(n) === 1 ? um : varios}`;
 const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const digitos = (s) => String(s ?? '').replace(/\D/g, '');
 const dia = (iso) => new Date(iso.length === 10 ? iso + 'T12:00' : iso);
@@ -81,6 +81,7 @@ const pct = (a, b) => b ? num(a / b * 100) + '%' : null;
 const SEM = 'Sem dados';
 // "x% das entrevistas", ou "Sem entrevistas ainda" quando a base é zero
 const taxaDe = (a, b, de, nada) => b ? `${pct(a, b)} ${de}` : nada;
+const SEM_C = '';
 const classeDe = (n) => n >= 80 ? 'A' : n >= 65 ? 'B' : n >= 50 ? 'C' : 'D';
 const classeC = (c) => c.nota == null ? '?' : classeDe(c.nota); // a cor segue o número que aparece
 const opc = (atual, l) => l.map(([k, t]) => h`<option value="${k}" ${k === atual && cru('selected')}>${t}</option>`);
@@ -155,7 +156,7 @@ function formUsuario(u) {
       <label class="op"><input type="radio" name="u-tipo" value="${k}" ${k === tipo0 && cru('checked')}><span><b>${t}</b><span class="sub">${sub}</span></span></label>`)}</fieldset>
     <fieldset id="u-cli"><legend>Empresas que representa</legend><p class="dica-f">Marque uma ou mais. Em cada uma, escolha todas as vagas ou só algumas.</p>
       ${emps.map((e) => h`<div class="u-emp" data-emp="${e.slug}">
-        <label class="op"><input type="checkbox" name="u-emp" value="${e.slug}" ${tem0(e) && cru('checked')}><span class="u-emp-n">${logo(e.vagas[0])}<b class="so-leitor">${e.nome}</b></span></label>
+        <label class="op"><input type="checkbox" name="u-emp" value="${e.slug}" ${tem0(e) && cru('checked')}><span class="u-emp-n">${logo(e.vagas[0], 'm')}</span></label>
         <div class="u-vagas"><label class="op"><input type="checkbox" class="u-todas" ${todas0(e) && cru('checked')}><span><b>Todas as vagas da empresa</b><span class="sub">Inclui as que abrirem depois</span></span></label>
           ${e.vagas.map((v) => h`<label class="op"><input type="checkbox" name="u-vaga" value="${v.id}" ${!todas0(e) && vaga0(v) && cru('checked')}><span>${v.cargo}</span></label>`)}</div></div>`)}
     </fieldset>
@@ -243,14 +244,20 @@ async function carregaResumo() {
   escopa();
 }
 // filtros de cima (período, empresa, vaga), usados na visão geral e na aba de candidatos
-const PERIODOS = [['tudo', 'Todo o período'], ['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['mes', 'Este mês']];
+const PERIODOS = [['tudo', 'Todo o período'], ['hoje', 'Hoje'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['mes', 'Este mês'], ['datas', 'Escolher datas']];
+const isoDia = (d) => d.toLocaleDateString('sv-SE');
+const meiaNoite = (iso) => new Date(iso + 'T00:00');
 function inicioPeriodo() {
   const p = S.g.periodo, d = new Date(); d.setHours(0, 0, 0, 0);
   if (p === 'hoje') return d; if (p === '7') { d.setDate(d.getDate() - 6); return d; } if (p === '30') { d.setDate(d.getDate() - 29); return d; } if (p === 'mes') { d.setDate(1); return d; }
+  if (p === 'datas' && S.g.de) return meiaNoite(S.g.de);
   return null;
 }
+// fim do período (exclusivo): só nas datas escolhidas
+function fimPeriodo() { if (S.g.periodo !== 'datas' || !S.g.ate) return null; const d = meiaNoite(S.g.ate); d.setDate(d.getDate() + 1); return d; }
+const noPeriodo = (q) => { const ini = inicioPeriodo(), fim = fimPeriodo(); return (!ini || q >= ini) && (!fim || q < fim); };
 const vagasG = () => S.vagas.filter((v) => (!S.g.cliente || v.cliente === S.g.cliente) && (!S.g.vaga || v.id === S.g.vaga));
-function globais() { const ids = new Set(vagasG().map((v) => v.id)), ini = inicioPeriodo(); return S.todos.filter((c) => ids.has(c.vaga_id) && (!ini || dia(c.recebido_em) >= ini)); }
+function globais() { const ids = new Set(vagasG().map((v) => v.id)); return S.todos.filter((c) => ids.has(c.vaga_id) && noPeriodo(dia(c.recebido_em))); }
 function escopa() { S.cands = S.escopo === 'vaga' ? S.todos.filter((c) => c.vaga_id === S.vagaId) : S.escopo === 'todos' ? globais() : []; }
 
 /* ---------- rotas: #/ , #/vaga/<cliente>/<cargo> , #/vaga/<cliente>/<cargo>/<id> ---------- */
@@ -295,51 +302,67 @@ function erroTela(e, denovo) {
 const iniciais = (n) => { const p = String(n || '?').trim().split(/\s+/); return (p[0][0] + (p.length > 1 ? p.at(-1)[0] : '')).toUpperCase(); };
 function telaTopo() {
   const v = S.vagas.find((x) => x.id === S.vagaId), noPainel = !v && S.escopo !== 'usuarios';
-  $('#topo').innerHTML = h`<div class="caber">
-    <a href="#/" aria-label="Trevi Recruiter, visão geral"><img src="marca/logo-verde.png" alt="" width="67" height="38"></a>
-    <a class="ir geral-l ${noPainel && 'aqui'}" href="#/" ${noPainel && cru('aria-current="page"')}>Painel</a>
-    <details class="menu"><summary class="ir ${v && 'aqui'}"><span>${v ? `${v.cargo}, ${v.cliente}` : 'Vagas'}</span>${ico('desce')}</summary><div>
-      ${S.vagas.map((x) => { const n = total(x, ['nova', 'revisao']); return h`<a href="${rotaVaga(x.id)}"><i class="m-bola" style="${estiloMarca(x)}"></i><span><b>${x.cargo}</b><span class="sub">${x.cliente}</span></span>${n > 0 && h`<span class="qtd">${n} para ver</span>`}</a>`; })}</div></details>
-    <details class="menu fim"><summary aria-label="Menu de ${S.eu.nome}"><span class="rosto">${iniciais(S.eu.nome)}</span></summary><div>
-      <span class="eu"><b>${S.eu.nome}</b><span class="sub">${S.eu.admin ? 'Administrador' : S.eu.cliente ? 'Cliente' : 'Equipe Trevi'}</span></span>
+  const listaVagas = S.vagas.map((x) => { const n = total(x, ['nova', 'revisao']); return h`<a href="${rotaVaga(x.id)}" ${x.id === S.vagaId && cru('aria-current="page"')}>${marcaIco(x, 'p')}<span><b>${x.cargo}</b><span class="sub">${x.cliente}</span></span>${n > 0 && h`<span class="qtd">${n} para ver</span>`}</a>`; });
+  const pendentes = S.vagas.reduce((a, x) => a + total(x, ['nova', 'revisao']), 0);
+  const perfil = h`<span class="eu"><b>${S.eu.nome}</b><span class="sub">${S.eu.admin ? 'Administrador' : S.eu.cliente ? 'Cliente' : 'Equipe Trevi'}</span></span>
       ${S.eu.admin && h`<a href="#/usuarios">Usuários</a>`}${!S.eu.cliente && h`<a href="implementacao.html">Implementação</a><a href="docs.html">Documentos</a>`}
-      <button id="senha">Trocar minha senha</button><button id="sair">Sair</button></div></details></div>`;
-  $('#sair').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
-  $('#senha').onclick = trocaSenha;
+      <button data-acao="senha">Trocar minha senha</button><button data-acao="sair">Sair</button>`;
+  $('#topo').innerHTML = h`<div class="caber">
+    <a class="marca-l" href="#/" aria-label="Trevi Recruiter, visão geral"><img src="marca/logo-verde.png" alt="" width="67" height="38"></a>
+    <a class="ir geral-l ${noPainel && 'aqui'}" href="#/" ${noPainel && cru('aria-current="page"')}>Painel</a>
+    <details class="menu"><summary class="ir ${v && 'aqui'}"><span>${v ? `${v.cargo}, ${v.cliente}` : 'Vagas'}</span>${ico('desce')}</summary><div>${listaVagas}</div></details>
+    <details class="menu fim"><summary aria-label="Menu de ${S.eu.nome}"><span class="rosto">${iniciais(S.eu.nome)}</span></summary><div>${perfil}</div></details></div>`;
+  // celular: Vagas à esquerda, Início no meio, Perfil à direita, sempre à mão
+  let nav = $('#baixo');
+  if (!nav) { nav = document.createElement('nav'); nav.id = 'baixo'; nav.className = 'baixo'; nav.setAttribute('aria-label', 'Menu principal'); document.body.append(nav); }
+  nav.innerHTML = h`<details class="menu b-vagas"><summary class="b-it ${v && 'aqui'}"><span class="b-bola">${ico('maleta')}${pendentes > 0 && h`<i class="b-n">${pendentes > 99 ? '99+' : pendentes}</i>`}</span><span class="b-rot">Vagas</span></summary>
+      <div><span class="b-tit">Vagas</span>${listaVagas}</div></details>
+    <a class="b-it b-inicio ${noPainel && 'aqui'}" href="#/" ${noPainel && cru('aria-current="page"')}><span class="b-bola">${ico('casa')}</span><span class="b-rot">Início</span></a>
+    <details class="menu b-perfil"><summary class="b-it ${S.escopo === 'usuarios' && 'aqui'}" aria-label="Menu de ${S.eu.nome}"><span class="b-bola rosto">${iniciais(S.eu.nome)}</span><span class="b-rot">Perfil</span></summary><div>${perfil}</div></details>`;
 }
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-acao]')?.dataset.acao;
+  if (a === 'sair') { await sb.auth.signOut(); location.replace('index.html'); } else if (a === 'senha') trocaSenha();
+});
 document.addEventListener('click', (e) => { document.querySelectorAll('.menu[open]').forEach((m) => { if (!m.contains(e.target) || e.target.closest('.menu > div a')) m.open = false; }); });
 
 // identidade de cada cliente, a mesma dos formulários (trevi-vagas/gerador/temas.json)
 const MARCAS = {
   'w2-club': { fundo: '#012E40', texto: '#F0F4E7', cor: '#7EBFBF', icone: 'marca/clientes/w2-icone.svg', nome: 'W2 CLUB', fonte: "'Inter Tight', sans-serif" },
   'mmi-clinic': { fundo: '#F5F1EC', texto: '#2C2420', cor: '#A57C5B', icone: 'marca/clientes/mmi-icone.png', mascara: '#2C2420', nome: 'MMI CLINIC', largura: 30 },
-  visus: { fundo: '#10231D', texto: '#E6F0ED', cor: '#C6A662', imagem: 'marca/clientes/visus-logo.png' },
+  visus: { fundo: '#10231D', texto: '#E6F0ED', cor: '#C6A662', icone: 'marca/clientes/visus-icone.png', mascara: '#C0D8D3', quadrado: true },
   teleimagem: { fundo: '#0B0C0E', texto: '#FFFFFF', cor: '#00E5A0', ponto: true, nome: 'Teleimagem' },
 };
 const slugDe = (v) => String(v?.id || v || '').split('/')[0];
 const marcaDe = (v) => MARCAS[slugDe(v)] || { fundo: '#1A3A2A', texto: '#F7F8F5', cor: '#A8D5B5', nome: v?.cliente || slugDe(v) };
 const estiloMarca = (v) => { const m = marcaDe(v); return `--m-fundo:${m.fundo};--m-texto:${m.texto};--m-cor:${m.cor}`; };
-function logo(v) {
-  const m = marcaDe(v), nome = v?.cliente || m.nome;
+// símbolo da marca num quadrado com a cor de fundo do cliente
+function marcaIco(v, tam = 'm') {
+  const m = marcaDe(v);
   const corpo = m.imagem ? h`<img src="${m.imagem}" alt="">`
-    : m.ponto ? h`<i class="m-ponto"></i><span class="m-nome" style="text-transform:none;letter-spacing:-.01em">${m.nome}</span>`
-    : m.icone ? h`<i class="m-ico" style="${`-webkit-mask-image:url(${m.icone});mask-image:url(${m.icone});background:${m.mascara || m.cor};width:${m.largura || 24}px`}"></i><span class="m-nome">${m.nome}</span>`
-    : h`<span class="m-nome">${m.nome}</span>`;
-  return h`<span class="logo" style="${estiloMarca(v)}" title="${nome}" role="img" aria-label="${nome}">${corpo}</span>`;
+    : m.ponto ? h`<i class="m-ponto"></i>`
+    : m.icone ? h`<i class="m-ico${m.quadrado ? ' q' : ''}" style="${`-webkit-mask-image:url(${m.icone});mask-image:url(${m.icone});background:${m.mascara || m.cor}`}"></i>`
+    : h`<b>${iniciais(v?.cliente || m.nome)}</b>`;
+  return h`<span class="mq ${tam}" style="${estiloMarca(v)}" aria-hidden="true">${corpo}</span>`;
 }
-function cartaoVaga(v) {
-  const cs = S.todos.filter((c) => c.vaga_id === v.id), n = cs.length, p = prazo(v), em = (l) => cs.filter((c) => l.includes(c.estagio)).length;
-  const q = { fin: em(['finalista', 'contratada']), ent: em(['entrevista']), din: em(DINAMICA), dec: em(['revisao']), nov: em(['nova']), ana: em(['revisao', 'pendente', 'reserva']), fora: em(GRUPOS.at(-1).est) };
-  const balde = (e) => ['finalista', 'contratada'].includes(e) ? 'p-fin' : e === 'entrevista' ? 'p-ent' : DINAMICA.includes(e) ? 'p-din' : e === 'nova' ? 'p-nov' : GRUPOS.at(-1).est.includes(e) ? 'p-fora' : 'p-ana';
-  const ORD = ['p-fin', 'p-ent', 'p-din', 'p-ana', 'p-nov', 'p-fora'], ordem = cs.map((c) => balde(c.estagio)).sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b));
-  const meta = Math.max(META_APLICACOES, n);
-  return h`<a class="vg" href="${rotaVaga(v.id)}" style="${estiloMarca(v)}">
-    <header class="vg-m">${logo(v)}<span class="vg-dia">${p.texto}</span></header>
-    <div class="vg-c"><div class="vg-t"><div><h3>${v.cargo}</h3><p class="sub">${v.cliente}${v.status !== 'aberta' ? `, ${v.status}` : ''} · ${plural(v.posicoes || 1, 'contratação', 'contratações')}</p></div>
-      <p class="tot"><b>${n}</b><span class="sub">de ${meta} aplicações</span></p></div>
-      <div class="cem" aria-hidden="true">${Array.from({ length: meta }, (_, i) => cru(ordem[i] ? `<i class="${ordem[i]}"></i>` : '<i></i>'))}</div>
-      <ul class="chave"><li class="p-nov">Novas <b>${q.nov}</b></li><li class="p-ana">Em análise <b>${q.ana}</b></li><li class="p-din">Dinâmica <b>${q.din}</b></li><li class="p-ent">Entrevista <b>${q.ent}</b></li><li class="p-fin">Finalistas <b>${q.fin}</b></li>${q.fora > 0 && h`<li class="p-fora">Encerradas <b>${q.fora}</b></li>`}</ul>
-      <footer><span>${q.dec + q.nov > 0 ? h`<b>${q.dec + q.nov}</b> para ver` : 'Nada para ver agora'}</span><span class="${p.venceu && 'venceu'}">Até ${dataCurta(v.prazo)}</span></footer></div></a>`;
+// ícone + nome do cliente
+function logo(v, tam = 'p') {
+  const nome = v?.cliente || marcaDe(v).nome;
+  return h`<span class="logo">${marcaIco(v, tam)}<span class="logo-n">${nome}</span></span>`;
+}
+const BALDES = [['p-fin', 'Finalistas'], ['p-ent', 'Entrevista'], ['p-din', 'Dinâmica'], ['p-ana', 'Em análise'], ['p-nov', 'Novas']];
+function linhaVaga(v) {
+  const cs = S.todos.filter((c) => c.vaga_id === v.id), n = cs.length, p = prazo(v), meta = Math.max(META_APLICACOES, n);
+  const balde = (e) => ['finalista', 'contratada'].includes(e) ? 'p-fin' : e === 'entrevista' ? 'p-ent' : DINAMICA.includes(e) ? 'p-din' : e === 'nova' ? 'p-nov' : GRUPOS.at(-1).est.includes(e) ? null : 'p-ana';
+  const q = Object.fromEntries(BALDES.map(([k]) => [k, 0])); for (const c of cs) { const b = balde(c.estagio); if (b) q[b]++; }
+  const ver = cs.filter((c) => ['nova', 'revisao'].includes(c.estagio)).length;
+  const dica = BALDES.filter(([k]) => q[k]).map(([k, t]) => `${t}: ${q[k]}`).join(', ') || 'Nenhuma aplicação ainda';
+  return h`<a class="vr" href="${rotaVaga(v.id)}">
+    ${marcaIco(v, 'g')}
+    <span class="vr-t"><b>${v.cargo}</b><span class="sub">${v.cliente} · ${p.venceu ? h`<span class="venceu">${p.texto}</span>` : p.texto}</span></span>
+    <span class="vr-n"><b>${n}</b><span class="sub">de ${meta}</span></span>
+    <span class="vr-b" role="img" aria-label="${dica}" title="${dica}">${BALDES.filter(([k]) => q[k]).map(([k]) => h`<i class="${k}" style="width:${q[k] / meta * 100}%"></i>`)}</span>
+    <span class="vr-p sub">${ver > 0 ? h`<b>${ver}</b> para ver` : 'Em dia'}</span></a>`;
 }
 
 const nota = (c, tam = '') => { const k = c.classe || c.nc?.classe; return c.nota == null ? h`<span class="nota sem ${tam}">Sem nota</span>` : h`<span class="nota ${classeC(c)} ${tam}" title="Classe ${k || classeDe(c.nota)}">${num(c.nota)}<i>%</i></span>`; };
@@ -370,86 +393,119 @@ const CURTO = { dinamica: 'Dinâmica', convidada: 'Convidada', confirmada: 'Conf
 
 function cabecalho(aba) {
   const clientes = [...new Set(S.vagas.map((v) => v.cliente))].sort(), vs = S.vagas.filter((v) => !S.g.cliente || v.cliente === S.g.cliente);
+  const lista = aba === 'candidatos', vg = S.vagas.find((v) => v.id === S.g.vaga);
+  const ativos = (S.g.periodo !== 'tudo') + !!S.g.cliente + !!S.g.vaga + (lista ? !!S.f.classe + !!S.f.origem : 0);
+  const resumo = [S.g.periodo === 'datas' && S.g.de && S.g.ate ? `${S.g.de.split('-').reverse().slice(0, 2).join('/')} a ${S.g.ate.split('-').reverse().slice(0, 2).join('/')}` : (PERIODOS.find((p) => p[0] === S.g.periodo) || PERIODOS[0])[1],
+    vg ? `${vg.cargo}, ${vg.cliente}` : S.g.cliente || 'Todas as empresas',
+    lista && S.f.classe && (S.f.classe === '?' ? 'Sem nota' : `Classe ${S.f.classe}`), lista && S.f.origem].filter(Boolean).join(' · ');
   return h`<header class="pagina"><div class="pagina-l"><h1>Recrutamento</h1>
-    <div class="globais">
+    <button class="f-abre" id="f-abre" aria-expanded="${S.filtrosAbertos ? 'true' : 'false'}" aria-controls="globais">${ico('filtro')}<span class="f-txt"><b>Filtros${ativos > 0 && h` <i class="f-n">${ativos}</i>`}</b><span class="sub">${resumo}</span></span>${ico('seta')}</button>
+    <button class="f-bola" id="f-bola" aria-label="Filtros${ativos > 0 ? `, ${ativos} ativos` : ''}" aria-controls="globais">${ico('filtro')}${ativos > 0 && h`<i class="f-n">${ativos}</i>`}</button>
+    ${S.filtrosAbertos && h`<div class="f-fundo" id="f-fundo"></div>`}
+    <div class="globais${S.filtrosAbertos ? ' aberto' : ''}" id="globais" role="group" aria-label="Filtros">
+      <div class="f-topo"><b>Filtros</b>${ativos > 0 && h`<button class="bt leve" id="f-limpa">Limpar</button>`}</div>
       <select data-gf="periodo" aria-label="Período">${opc(S.g.periodo, PERIODOS)}</select>
+      ${S.g.periodo === 'datas' && h`<span class="datas"><input type="date" data-gf="de" aria-label="Data de início" value="${S.g.de}" max="${S.g.ate || isoDia(new Date())}"><span class="sub">até</span><input type="date" data-gf="ate" aria-label="Data de término" value="${S.g.ate}" min="${S.g.de}" max="${isoDia(new Date())}"></span>`}
       <select data-gf="cliente" aria-label="Empresa">${opc(S.g.cliente, [['', 'Todas as empresas'], ...clientes.map((c) => [c, c])])}</select>
       <select data-gf="vaga" aria-label="Vaga">${opc(S.g.vaga, [['', 'Todas as vagas'], ...vs.map((v) => [v.id, `${v.cargo}, ${v.cliente}`])])}</select>
+      ${lista && h`<div class="f-lista"><span class="f-sec">Na lista</span>${selLista('data-lf')}</div>`}
+      <button class="bt ambar f-ok" id="f-ok">Ver ${plural(lista ? filtrados().length : globais().length, 'aplicação', 'aplicações')}</button>
     </div></div>
     <nav class="abas-p" aria-label="Seções do painel"><a href="#/" ${aba === 'geral' && cru('aria-current="page"')}>Visão geral</a><a href="#/candidatos" ${aba === 'candidatos' && cru('aria-current="page"')}>Candidatos <span class="qtd">${globais().length}</span></a></nav></header>`;
 }
 
+// classe, origem e ordem da lista: na barra (attr 'id') ou na gaveta do celular (attr 'data-lf')
+const CLASSES = [['', 'Todas as classes'], ['A', 'A: 80% ou mais'], ['B', 'B: 65% a 79%'], ['C', 'C: 50% a 64%'], ['D', 'D: abaixo de 50%'], ['?', 'Sem nota']];
+const ORDENS = [['nota', 'Maior nota'], ['recentes', 'Mais recentes'], ['antigas', 'Mais antigas'], ['nome', 'Nome']];
+function selLista(attr) {
+  const origens = [...new Set(S.cands.map(origemDe))].sort(), a = (k) => cru(`${attr}="${k}"`);
+  return h`<select ${a('classe')} class="sl" aria-label="Classe">${opc(S.f.classe, CLASSES)}</select>
+      <select ${a('origem')} class="sl" aria-label="Origem">${opc(S.f.origem, [['', 'Todas as origens'], ...origens.map((o) => [o, o])])}</select>
+      <select ${a('ordem')} class="sl" aria-label="Ordenar">${opc(S.f.ordem || (S.cands.some((c) => c.nota != null) ? 'nota' : 'recentes'), ORDENS)}</select>`;
+}
+
+const VAGAS_VISIVEIS = 4, DECISOES_VISIVEIS = 5;
 function telaGeral() {
   document.title = 'Trevi Recruiter';
-  const cs = globais(), vs = vagasG(), ids = new Set(vs.map((v) => v.id)), ini = inicioPeriodo();
+  const cs = globais(), vs = vagasG(), ids = new Set(vs.map((v) => v.id));
   const em = (est) => cs.filter((c) => !est || est.includes(c.estagio)).length;
-  const dec = cs.filter((c) => c.estagio === 'revisao').sort((a, b) => (b.nota ?? -1) - (a.nota ?? -1)), novas = em(['nova']);
+  const dec = cs.filter((c) => c.estagio === 'revisao').sort((a, b) => (b.nota ?? -1) - (a.nota ?? -1));
   const fs = FASES.map((f) => ({ ...f, n: em(f.est) })), fora = em(GRUPOS.at(-1).est), topo = Math.max(1, fs[0].n);
   const notas = cs.filter((c) => c.nota != null), media = notas.length ? notas.reduce((a, c) => a + c.nota, 0) / notas.length : null;
   const abertas = vs.filter((v) => v.status === 'aberta'), posicoes = abertas.reduce((a, v) => a + (v.posicoes || 1), 0);
   const contratadas = S.todos.filter((c) => c.estagio === 'contratada' && abertas.some((v) => v.id === c.vaga_id)).length;
-  const inv = S.inv.filter((i) => ids.has(i.vaga_id) && (!ini || dia(i.dia) >= ini)), investido = inv.reduce((a, i) => a + i.valor, 0);
+  const inv = S.inv.filter((i) => ids.has(i.vaga_id) && noPeriodo(dia(i.dia))), investido = inv.reduce((a, i) => a + i.valor, 0);
   const invEm = S.inv.reduce((m, i) => (i.em > m ? i.em : m), ''), cpl = cs.length && inv.length ? investido / cs.length : null;
-  const taxa = [cpl != null ? `${brl(cpl)} por aplicação` : plural(vs.length, 'vaga', 'vagas'), taxaDe(fs[1].n, fs[0].n, 'das aplicações', 'Sem aplicações ainda'),
-    taxaDe(fs[2].n, fs[1].n, 'das triadas', 'Sem triadas ainda'), taxaDe(fs[3].n, fs[2].n, 'da dinâmica', 'Sem dinâmica ainda'),
-    taxaDe(fs[4].n, fs[3].n, 'das entrevistas', 'Sem entrevistas ainda'), taxaDe(fs[5].n, fs[4].n, 'dos finalistas', 'Sem finalistas ainda')];
-  const avisos = [];
-  if (novas) avisos.push(h`<a class="chip" href="#/candidatos" data-fila="novas">${ico('alerta')}${plural(novas, 'aplicação nova espera', 'aplicações novas esperam')} a triagem</a>`);
-  for (const v of abertas) {
-    const n = S.todos.filter((c) => c.vaga_id === v.id).length, p = prazo(v), d = Math.round((Date.now() - dia(v.aberta_em)) / 864e5) + 1;
-    if (p.venceu) avisos.push(h`<a class="chip" href="${rotaVaga(v.id)}">${ico('alerta')}${v.cargo}, ${v.cliente}: prazo vencido</a>`);
-    else if (d >= 3 && n < Math.round(META_APLICACOES * d / 21 / 2)) avisos.push(h`<a class="chip" href="${rotaVaga(v.id)}">${ico('alerta')}${v.cargo}, ${v.cliente}: ${plural(n, 'aplicação', 'aplicações')} no dia ${d} de 21</a>`);
-  }
-  if (media != null && media < 65) avisos.push(h`<span class="chip">${ico('alerta')}Qualidade média abaixo de 65</span>`);
+  // no celular só o número aparece; o resto do texto fica para a tela grande
+  const tx = (a, b, de, nada) => b ? h`${pct(a, b)}<span class="t-l"> ${de}</span>` : h`<span class="t-l">${nada}</span><span class="t-c" aria-hidden="true">${SEM_C}</span>`;
+  const taxa = [h`<span class="t-l">${cpl != null ? `${brl(cpl)} por aplicação` : plural(vs.length, 'vaga', 'vagas')}</span>`, tx(fs[1].n, fs[0].n, 'das aplicações', 'Sem aplicações ainda'),
+    tx(fs[2].n, fs[1].n, 'das triadas', 'Sem triadas ainda'), tx(fs[3].n, fs[2].n, 'da dinâmica', 'Sem dinâmica ainda'),
+    tx(fs[4].n, fs[3].n, 'das entrevistas', 'Sem entrevistas ainda'), tx(fs[5].n, fs[4].n, 'dos finalistas', 'Sem finalistas ainda')];
   const kpi = (rot, val, sub, cls = '') => h`<section class="kpi ${cls}"><h3>${rot}</h3><p class="val">${val}</p><p class="sub">${sub}</p></section>`;
   const FX = [['A', '80% ou mais'], ['B', '65% a 79%'], ['C', '50% a 64%'], ['D', 'Abaixo de 50%'], ['?', 'Sem nota, ainda na triagem']].map(([k, t]) => ({ k, t, n: cs.filter((c) => classeC(c) === k).length }));
-  const ab = FX[0].n + FX[1].n;
+  const ab = FX[0].n + FX[1].n, aprova = !S.eu.cliente;
+  const verDec = S.verDec || DECISOES_VISIVEIS, verVg = S.verVg ? vs.length : VAGAS_VISIVEIS;
   $('#miolo').innerHTML = h`<div class="caber painel">
-    ${dec.length > 0 && !S.eu.cliente && h`<a class="decide escuro" href="#/candidatos/${dec[0].id}" data-fila="decisao">
+    ${dec.length > 0 && aprova && h`<a class="decide escuro" href="#/candidatos/${dec[0].id}" data-fila="decisao">
       <span class="rostos" aria-hidden="true">${dec.slice(0, 3).map((c) => h`<i>${iniciais(c.nome)}</i>`)}${dec.length > 3 && h`<i>+${dec.length - 3}</i>`}</span>
       <span class="txt"><b>${plural(dec.length, 'pessoa espera', 'pessoas esperam')} a sua decisão</b><span>A triagem avaliou e parou onde a escolha é sua. Abre uma por vez, da maior nota para a menor.</span></span>
       <span class="bt ambar gd">Decidir agora<i>${ico('seta')}</i></span></a>`}
     ${cabecalho('geral')}
-    ${avisos.length > 0 && h`<div class="chips">${avisos.slice(0, 4)}</div>`}
+    <div class="kpis">
+      <section class="kpi k-contrata"><h3>Contratações</h3><p class="val">${contratadas}<small>/${posicoes}</small></p>
+        <span class="k-barra" aria-hidden="true"><i style="width:${posicoes ? contratadas / posicoes * 100 : 0}%"></i></span>
+        <p class="sub">${posicoes === abertas.length ? `${plural(contratadas, 'vaga contratada', 'vagas contratadas')} de ${plural(abertas.length, 'aberta', 'abertas')}` : `${plural(contratadas, 'pessoa contratada', 'pessoas contratadas')} de ${posicoes}, em ${plural(abertas.length, 'vaga aberta', 'vagas abertas')}`}</p></section>
+      ${kpi('Custo por aplicação', cpl == null ? SEM : brl(cpl), cpl == null ? 'Sem investimento no período' : `${brl(investido)} ÷ ${plural(cs.length, 'aplicação', 'aplicações')}`, 'k-custo')}
+      ${kpi('Investido em anúncios', brl(investido), invEm ? `Meta Ads, atualizado em ${dataHora(invEm)}` : 'Sem dados de anúncio ainda', 'k-inv')}
+    </div>
     <div class="linha1">
-      <section class="card">
+      <section class="card funil-c">
         <header class="card-t"><h2>Da aplicação à contratação</h2><span class="sub">Clique numa etapa para ver os candidatos</span></header>
         <ol class="degraus">${fs.map((f, i) => h`<li><a href="#/candidatos" data-fila="${f.id}" class="d${i}"><span class="rot">${ico(f.ico)}${f.nome}</span>
           <span class="trilho"><b style="width:${Math.max(9, f.n / topo * 100)}%">${f.n}</b></span><span class="taxa">${taxa[i]}</span></a></li>`)}</ol>
         <a class="perdidos" href="#/candidatos" data-fila="fora">${ico('x')}<span>Encerradas <span class="sub">(reprovadas, desistências e duplicadas)</span></span><b>${fora}</b><span class="sub">${taxaDe(fora, fs[0].n, 'das aplicações', 'Sem aplicações ainda')}</span></a>
       </section>
-      <div class="kpis">
-        ${kpi('Qualidade média', media == null ? SEM : h`${num(media)}%`, notas.length ? `Nota de 0 a 100 de ${plural(notas.length, 'candidato avaliado', 'candidatos avaliados')}` : 'Ninguém avaliado ainda', media == null ? '' : 'q' + classeDe(media))}
-        ${kpi('Vão para a dinâmica', pct(fs[2].n, fs[1].n) ?? SEM, `${fs[2].n} de ${plural(fs[1].n, 'triada', 'triadas')}`)}
-        ${kpi('Vagas abertas', abertas.length, `${plural(new Set(abertas.map((v) => v.cliente)).size, 'empresa', 'empresas')}, ${plural(posicoes, 'pessoa a contratar', 'pessoas a contratar')}`)}
-        ${kpi('Faltam contratar', Math.max(0, posicoes - contratadas), `${contratadas} de ${posicoes} já ${contratadas === 1 ? 'contratada' : 'contratadas'}`)}
-        ${kpi('Custo por aplicação', cpl == null ? SEM : brl(cpl), cpl == null ? 'Sem investimento no período' : `${brl(investido)} ÷ ${plural(cs.length, 'aplicação', 'aplicações')}`)}
-        ${kpi('Investido em anúncios', brl(investido), invEm ? `Meta Ads, atualizado em ${dataHora(invEm)}` : 'Sem dados de anúncio ainda')}
-      </div>
+      <section class="card qualidade escuro">
+        <header class="card-t"><h2>Qualidade dos candidatos</h2></header>
+        <div class="media-q"><b class="q${media == null ? '' : classeDe(media)}">${media == null ? SEM : num(media) + '%'}</b><span>nota média${notas.length > 0 && h`<br>A e B somam ${pct(ab, notas.length)}`}</span></div>
+        <div class="pilha-q" role="img" aria-label="Distribuição por classe">${FX.filter((f) => f.n).map((f) => h`<i class="c${f.k === '?' ? 'x' : f.k}" style="flex:${f.n}"></i>`)}</div>
+        <ul class="faixas">${FX.map((f) => h`<li><a href="#/candidatos" data-fila="" data-classe="${f.k}"><i class="c${f.k === '?' ? 'x' : f.k}"></i><span>${f.k === '?' ? 'Sem nota' : h`Classe ${f.k} <span class="sub">${f.t}</span>`}</span><b>${f.n}</b><span class="sub">${pct(f.n, cs.length) ?? ''}</span></a></li>`)}</ul>
+        <p class="sub nota-r">Nota da triagem pela régua de cada vaga. Clique numa faixa para ver quem está nela.</p>
+      </section>
     </div>
     <div class="linha2">
-      <section class="card">
-        <header class="card-t"><h2>Aplicações, dinâmica, entrevistas e contratações</h2>
-          <div class="troca" role="group" aria-label="Agrupar por">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, t]) => h`<button data-serie="${k}" aria-pressed="${S.serie === k}">${t}</button>`)}</div></header>
+      <section class="card movimento">
+        <header class="card-t"><h2>Movimento por ${{ dia: 'dia', semana: 'semana', mes: 'mês' }[S.serie]}</h2>
+          <div class="troca grande" role="group" aria-label="Agrupar por">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, t]) => h`<button data-serie="${k}" aria-pressed="${S.serie === k}">${t}</button>`)}</div></header>
         <ul class="legenda"><li class="l-ap">Aplicações</li><li class="l-din">Selecionadas para a dinâmica</li><li class="l-ent">Entrevistas</li><li class="l-con">Contratações</li></ul>
         <div id="graf" class="graf"></div>
       </section>
-      <section class="card">
-        <header class="card-t"><h2>Qualidade dos candidatos</h2></header>
-        <p class="sub">Nota da triagem pela régua de cada vaga. Clique numa faixa para ver quem está nela.</p>
-        <div class="media-q"><b class="q${media == null ? '' : classeDe(media)}">${media == null ? SEM : num(media) + '%'}</b><span>nota média${notas.length > 0 && h`<br>A e B somam ${pct(ab, notas.length)} dos avaliados`}</span></div>
-        <div class="pilha-q" role="img" aria-label="Distribuição por classe">${FX.filter((f) => f.n).map((f) => h`<i class="c${f.k === '?' ? 'x' : f.k}" style="flex:${f.n}"></i>`)}</div>
-        <ul class="faixas">${FX.map((f) => h`<li><a href="#/candidatos" data-fila="" data-classe="${f.k}"><i class="c${f.k === '?' ? 'x' : f.k}"></i><span>${f.k === '?' ? f.t : h`Classe ${f.k} <span class="sub">${f.t}</span>`}</span><b>${f.n}</b><span class="sub">${pct(f.n, cs.length)}</span></a></li>`)}</ul>
+      <section class="card vagas-c">
+        <header class="card-t"><h2>Vagas</h2><span class="sub">${plural(abertas.length, 'aberta', 'abertas')}, meta de ${META_APLICACOES} aplicações</span></header>
+        <div class="vrs">${vs.slice(0, verVg).map(linhaVaga)}</div>
+        ${vs.length > VAGAS_VISIVEIS && h`<button class="bt leve mais" id="mais-vg">${S.verVg ? 'Ver menos' : `Ver todas as ${vs.length} vagas`}</button>`}
+        ${!vs.length && h`<p class="vazio-p sub">Nenhuma vaga com esses filtros.</p>`}
       </section>
     </div>
-    <section class="vagas-g"><header class="card-t"><h2>Vagas</h2><span class="sub">${plural(vs.length, 'vaga', 'vagas')}, meta de ${META_APLICACOES} aplicações cada</span></header>
-      <div class="vgs">${vs.map(cartaoVaga)}</div></section></div>`;
+    ${aprova && h`<section class="card aprovar">
+      <header class="card-t"><h2>Esperam a sua aprovação</h2><span class="sub">${dec.length ? `${plural(dec.length, 'pessoa', 'pessoas')}, da maior nota para a menor` : 'Ninguém esperando agora'}</span></header>
+      ${dec.length ? h`<ul class="ap-l">${dec.slice(0, verDec).map((c) => { const v = vagaDe(c);
+        return h`<li><a href="#/candidatos/${c.id}" data-fila="decisao">${nota(c)}<span class="ap-n"><b>${c.nome}</b><span class="sub">${[c.cidade, c.respostas.pretensao].filter(Boolean).join(' · ')}</span></span>
+          <span class="ap-v">${v && marcaIco(v, 'p')}<span><b>${v?.cargo}</b><span class="sub">${v?.cliente}</span></span></span>
+          <span class="ap-m sub">${c.nc.destino_motivo || c.justificativa || ''}</span><span class="ap-ir">Decidir${ico('seta')}</span></a></li>`; })}</ul>
+        ${dec.length > verDec && h`<button class="bt leve mais" id="mais-dec">${dec.length - verDec <= DECISOES_VISIVEIS * 2 ? `Ver as outras ${dec.length - verDec}` : h`Ver mais ${DECISOES_VISIVEIS * 2}<span class="sub">de ${dec.length - verDec} restantes</span>`}</button>`}`
+      : h`<p class="vazio-p sub">Quando a triagem parar numa pessoa para você decidir, ela aparece aqui.</p>`}
+    </section>`}
+    </div>`;
+  if ($('#mais-dec')) $('#mais-dec').onclick = () => { S.verDec = verDec + DECISOES_VISIVEIS * 2; const y = scrollY; telaGeral(); scrollTo(0, y); };
+  if ($('#mais-vg')) $('#mais-vg').onclick = () => { S.verVg = !S.verVg; const y = scrollY; telaGeral(); scrollTo(0, y); };
   desenhaGraf();
 }
 
 // gráfico: linhas para aplicações e dinâmica, barras para entrevistas e contratações
 function seriesGraf() {
-  const cs = globais(), ids = new Set(vagasG().map((v) => v.id)), ini = inicioPeriodo(), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  const cs = globais(), ids = new Set(vagasG().map((v) => v.id)), ini = inicioPeriodo(), fim = fimPeriodo(), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+  if (fim) { hoje.setTime(fim.getTime()); hoje.setDate(hoje.getDate() - 1); }
   const comeco = ini || new Date(Math.min(hoje, ...vagasG().map((v) => dia(v.aberta_em)), ...cs.map((c) => dia(c.recebido_em))));
   const chave = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); if (S.serie === 'semana') x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); if (S.serie === 'mes') x.setDate(1); return x.getTime(); };
   const baldes = new Map();
@@ -459,14 +515,16 @@ function seriesGraf() {
   const vagaDe = new Map(S.todos.map((c) => [c.id, c.vaga_id])), visto = new Set();
   for (const e of S.eventos) {
     const k = { dinamica: 'din', entrevista: 'ent', contratada: 'con' }[e.para], q = new Date(e.criado_em);
-    if (!k || !ids.has(vagaDe.get(e.candidato_id)) || (ini && q < ini) || visto.has(e.candidato_id + k)) continue;
+    if (!k || !ids.has(vagaDe.get(e.candidato_id)) || !noPeriodo(q) || visto.has(e.candidato_id + k)) continue;
     visto.add(e.candidato_id + k); soma(q, k);
   }
   return [...baldes.values()];
 }
 function desenhaGraf() {
   const alvo = $('#graf'); if (!alvo) return;
-  const B = seriesGraf(), W = Math.max(280, alvo.clientWidth), H = 260, m = { t: 12, r: 12, b: 28, l: 34 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const card = alvo.closest('.card'), lado = card?.nextElementSibling, junto = lado && lado.offsetTop === card.offsetTop;
+  const fora = card ? card.offsetHeight - alvo.offsetHeight : 0, H = junto ? Math.min(420, Math.max(240, lado.offsetHeight - fora)) : 260;
+  const B = seriesGraf(), W = Math.max(280, alvo.clientWidth), m = { t: 12, r: 12, b: 28, l: 34 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const maior = Math.max(4, ...B.flatMap((b) => [b.ap, b.din, b.ent, b.con]));
   const passo = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find((p) => maior / p <= 5) || Math.ceil(maior / 5), topo = Math.ceil(maior / passo) * passo;
   const y = (v) => m.t + ih - v / topo * ih, larg = iw / B.length, x = (i) => m.l + larg * (i + .5);
@@ -511,18 +569,16 @@ function filtrados() {
 }
 
 function telaVaga() {
-  const todos = S.escopo === 'todos', v = vagaAtual(), origens = [...new Set(S.cands.map(origemDe))].sort();
+  const todos = S.escopo === 'todos', v = vagaAtual();
   document.title = todos ? 'Candidatos · Trevi Recruiter' : `${v.cargo}, ${v.cliente} · Trevi`;
   $('#miolo').innerHTML = h`<div class="caber ${todos ? 'painel' : 'vaga'}">
-    ${todos ? cabecalho('candidatos') : h`<header class="vaga-t"><div>${logo(v)}<h1>${v.cargo}</h1><p class="sub">${v.cliente} · ${prazo(v).texto}, até ${dataCurta(v.prazo)}</p></div>
+    ${todos ? cabecalho('candidatos') : h`<header class="vaga-t"><div>${logo(v, 'm')}<h1>${v.cargo}</h1><p class="sub">${v.cliente} · ${prazo(v).texto}, até ${dataCurta(v.prazo)}</p></div>
       <div class="acoes">${url(v.link) && h`<button class="bt" id="copiar">${ico('link')}Copiar link</button>`}
         <button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button></div></header>`}
     <div class="funil escuro" role="group" aria-label="Filtrar por etapa" id="funil"></div>
     <div class="filtros">
       <label class="busca">${ico('busca')}<input type="search" id="busca" placeholder="Buscar por nome, cidade, telefone ou resposta" aria-label="Buscar aplicação" value="${S.f.busca}"></label>
-      <select id="classe" aria-label="Classe">${opc(S.f.classe, [['', 'Todas as classes'], ['A', 'A: 80% ou mais'], ['B', 'B: 65% a 79%'], ['C', 'C: 50% a 64%'], ['D', 'D: abaixo de 50%'], ['?', 'Sem nota']])}</select>
-      <select id="origem" aria-label="Origem" style="width:186px">${opc(S.f.origem, [['', 'Todas as origens'], ...origens.map((o) => [o, o])])}</select>
-      <select id="ordem" aria-label="Ordenar">${opc(S.f.ordem || (S.cands.some((c) => c.nota != null) ? 'nota' : 'recentes'), [['nota', 'Maior nota'], ['recentes', 'Mais recentes'], ['antigas', 'Mais antigas'], ['nome', 'Nome']])}</select>
+      ${selLista('id')}
       <div class="troca" role="group" aria-label="Visualização"><button data-modo="lista">Lista</button><button data-modo="etapas">Etapas</button></div>
       ${todos && h`<button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button>`}
     </div>
@@ -580,7 +636,7 @@ $('#miolo').addEventListener('click', (e) => {
   const fila = e.target.closest('[data-fila]');
   if (fila) { S.fila = { grupo: fila.dataset.fila, classe: fila.dataset.classe || '' }; return; }
   const se = e.target.closest('[data-serie]');
-  if (se) { S.serie = se.dataset.serie; document.querySelectorAll('[data-serie]').forEach((b) => b.setAttribute('aria-pressed', b === se)); desenhaGraf(); return; }
+  if (se) { S.serie = se.dataset.serie; document.querySelectorAll('[data-serie]').forEach((b) => b.setAttribute('aria-pressed', b === se)); const t = se.closest('.card')?.querySelector('h2'); if (t) t.textContent = 'Movimento por ' + { dia: 'dia', semana: 'semana', mes: 'mês' }[S.serie]; desenhaGraf(); return; }
   const g = e.target.closest('#funil button');
   if (g) { S.f.grupo = g.dataset.g; S.sel.clear(); telaLista(); $(`#funil [data-g="${g.dataset.g}"]`).focus(); return; }
   if (e.target.id === 'limpar') { S.f = FILTRO(); telaVaga(); return; }
@@ -593,9 +649,34 @@ $('#miolo').addEventListener('click', (e) => {
   if (e.target.type === 'checkbox') { const id = l.dataset.id; e.target.checked ? S.sel.add(id) : S.sel.delete(id); telaLista(); $(`.linha[data-id="${id}"] input`).focus(); return; }
   location.hash = rotaAqui(l.dataset.id);
 });
+let filtrosDe = 'f-abre';
+function filtrosAbre(sim, de) {
+  if (sim && de) filtrosDe = de;
+  S.filtrosAbertos = sim; document.body.classList.toggle('preso', sim);
+  if (S.escopo === 'todos') telaVaga(); else telaGeral();
+  (sim ? $('[data-gf="periodo"]') : $('#' + filtrosDe))?.focus({ preventScroll: true });
+  bolaVe();
+}
+// a bolinha aparece quando o botão "Filtros" do topo some ao rolar
+function bolaVe() { const b = $('#f-abre'), o = $('#f-bola'); if (b && o) o.classList.toggle('ver', b.getBoundingClientRect().bottom < 8 && !S.filtrosAbertos); }
+addEventListener('scroll', bolaVe, { passive: true });
+new MutationObserver(bolaVe).observe($('#miolo'), { childList: true });
+$('#miolo').addEventListener('click', (e) => {
+  const b = e.target.closest('#f-abre, #f-bola, #f-ok, #f-fundo, #f-limpa'); if (!b) return;
+  if (b.id === 'f-limpa') { S.g = { periodo: 'tudo', cliente: '', vaga: '' }; Object.assign(S.f, { classe: '', origem: '' }); try { localStorage.setItem('trevi-filtro', JSON.stringify(S.g)); } catch {} if (S.escopo === 'todos') { S.sel.clear(); escopa(); } filtrosAbre(true); return; }
+  filtrosAbre(b.id === 'f-abre' || b.id === 'f-bola', b.id);
+  // ao ver o resultado de lá de baixo, volta para o começo do que foi filtrado
+  const alvo = b.id === 'f-ok' && ($('#lista') || $('.kpis'));
+  if (alvo && alvo.getBoundingClientRect().top < 0) scrollTo(0, scrollY + alvo.getBoundingClientRect().top - 80);
+});
 $('#miolo').addEventListener('change', (e) => {
+  const lf = e.target.dataset?.lf;
+  if (lf) { S.f[lf] = e.target.value; telaVaga(); $(`[data-lf="${lf}"]`)?.focus({ preventScroll: true }); return; }
   const k = e.target.dataset?.gf; if (!k) return;
+  if ((k === 'de' || k === 'ate') && !e.target.value) return;
   S.g[k] = e.target.value;
+  if (k === 'periodo' && S.g.periodo === 'datas' && !(S.g.de && S.g.ate)) { const d = new Date(); S.g.ate = isoDia(d); d.setDate(d.getDate() - 29); S.g.de = isoDia(d); }
+  if (S.g.de && S.g.ate && S.g.de > S.g.ate) [S.g.de, S.g.ate] = [S.g.ate, S.g.de];
   if (k === 'cliente' && S.g.cliente && S.g.vaga && !S.vagas.some((v) => v.id === S.g.vaga && v.cliente === S.g.cliente)) S.g.vaga = '';
   try { localStorage.setItem('trevi-filtro', JSON.stringify(S.g)); } catch {}
   if (S.escopo === 'todos') { S.sel.clear(); escopa(); telaVaga(); } else telaGeral();
@@ -771,6 +852,7 @@ function ir(d) { const p = vizinho(d); if (p) location.replace(rotaAqui(p.id)); 
 $('#veu').onclick = fechar;
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') document.querySelectorAll('.menu[open]').forEach((m) => { m.open = false; $('summary', m).focus(); });
+  if (e.key === 'Escape' && S.filtrosAbertos) { filtrosAbre(false); return; }
   if (!S.abertoId || $('#caixa').open || e.metaKey || e.ctrlKey || e.altKey) return;
   const campo = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (e.key === 'Escape') { if (campo) e.target.blur(); else fechar(); }
