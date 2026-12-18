@@ -103,15 +103,120 @@ async function api(acao, dados = {}) {
   });
   const j = await r.json().catch(() => ({ ok: false }));
   if (r.status === 401) { await sb.auth.signOut(); sair(); throw new Error('login'); }
-  if (r.status === 403) { location.replace('implementacao.html'); throw new Error('permissao'); }
+  if (r.status === 403) { semAcesso(); throw new Error('sem_acesso'); }
   if (!j.ok) throw new Error(j.erro || 'falha');
   return j;
 }
+/* ---------- usuários (só admin) ---------- */
+const TIPOS_U = { admin: ['Administrador', 'Vê tudo e cuida dos usuários'], equipe: ['Equipe Trevi', 'Vê e decide em todas as vagas'], cliente: ['Cliente', 'Vê as vagas da empresa e decide a partir da dinâmica'], sem_acesso: ['Sem acesso', 'Ainda não pode entrar no portal'] };
+const ERROS_U = { email_existe: 'Já existe um usuário com esse e-mail.', senha_curta: 'A senha precisa ter de 8 a 72 caracteres.', senha_fraca: 'Essa senha foi recusada. Escolha uma senha mais forte.', email: 'Confira o e-mail.', nome: 'Preencha o nome.', acesso: 'Escolha pelo menos uma vaga da empresa.', empresa: 'Escolha a empresa.', vaga: 'Escolha vagas da empresa escolhida.', proprio: 'Você não pode tirar o seu próprio acesso de administrador.', nao_encontrado: 'Esse usuário não existe mais.' };
+const empresas = () => { const m = new Map(); for (const v of S.vagas) { const k = slugDe(v); if (!m.has(k)) m.set(k, { slug: k, nome: v.cliente, vagas: [] }); m.get(k).vagas.push(v); } return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); };
+async function telaUsuarios() {
+  document.title = 'Usuários · Trevi Recruiter';
+  $('#miolo').innerHTML = h`<div class="caber painel usuarios"><header class="pagina"><div class="pagina-l"><h1>Usuários</h1><button class="bt ambar" id="u-novo">Novo usuário<i>${ico('seta')}</i></button></div>
+    <p class="sub">Quem entra no portal e o que vê. Quem é de uma empresa cliente vê só as vagas liberadas e decide a partir da dinâmica.</p></header>
+    <div class="bloco" id="u-lista"><p class="carrega" role="status">Carregando…</p></div></div>`;
+  $('#u-novo').onclick = () => formUsuario();
+  try { S.usuarios = (await api('usuarios')).usuarios; } catch (e) { return falhou(e, 'Não deu para carregar os usuários.'); }
+  listaUsuarios();
+}
+function acessoTexto(u) {
+  if (u.tipo !== 'cliente') return h`<span class="sub">${u.tipo === 'sem_acesso' ? 'Nenhuma vaga' : 'Todas as vagas'}</span>`;
+  const porEmpresa = new Map(); for (const a of u.acessos) (porEmpresa.get(a.empresa) || porEmpresa.set(a.empresa, []).get(a.empresa)).push(a.vaga_id);
+  return [...porEmpresa].map(([emp, vs]) => { const v0 = S.vagas.find((v) => slugDe(v) === emp) || { id: emp + '/', cliente: emp };
+    return h`<span class="u-ac">${logo(v0)}<span class="sub">${vs.includes(null) ? 'Todas as vagas da empresa' : vs.map((id) => S.vagas.find((v) => v.id === id)?.cargo || id).join(', ')}</span></span>`; });
+}
+function listaUsuarios() {
+  const l = S.usuarios || [];
+  $('#u-lista').innerHTML = h`<div class="u-linha cab"><span>Nome</span><span>Tipo</span><span>Acesso</span><span>Último acesso</span><span></span></div>
+    ${l.map((u) => h`<div class="u-linha"><span><b>${u.nome || u.email}</b><span class="sub">${u.email}</span></span>
+      <span><span class="selo u-${u.tipo}">${TIPOS_U[u.tipo][0]}</span></span><span class="u-acs">${acessoTexto(u)}</span>
+      <span class="sub">${u.last_sign_in_at ? h`<span class="so-cel">Último acesso: </span>${quando(u.last_sign_in_at)}` : 'Nunca entrou'}</span>
+      <span><button class="bt leve" data-u="${u.id}">Editar</button></span></div>`)}`;
+  document.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => formUsuario(l.find((u) => u.id === b.dataset.u)); });
+}
+function formUsuario(u) {
+  const d = $('#caixa'), novo = !u, emps = empresas(), eu = u && u.nome === S.eu.nome && u.tipo === 'admin';
+  const tipo0 = u?.tipo && u.tipo !== 'sem_acesso' ? u.tipo : 'cliente', emp0 = u?.acessos?.[0]?.empresa || emps[0]?.slug || '';
+  const todas0 = !u || u.acessos.some((a) => a.vaga_id === null), vagas0 = new Set((u?.acessos || []).map((a) => a.vaga_id).filter(Boolean));
+  d.classList.add('larga');
+  d.innerHTML = h`<form method="dialog" class="f-usu" novalidate><h2>${novo ? 'Novo usuário' : 'Editar usuário'}</h2>
+    <p class="erro" id="u-erro" role="alert" hidden></p>
+    <div class="par2"><div><label for="u-nome">Nome</label><input id="u-nome" maxlength="120" autocomplete="off" value="${u?.nome || ''}"></div>
+      <div><label for="u-email">E-mail</label><input id="u-email" type="email" maxlength="200" autocomplete="off" value="${u?.email || ''}"></div></div>
+    <label for="u-senha">${novo ? 'Senha' : 'Nova senha'}</label><input id="u-senha" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="${novo ? 'Mínimo de 8 caracteres' : 'Deixe vazio para manter a atual'}">
+    <p class="dica-f">Passe a senha para a pessoa por um canal seguro. Ela pode trocar depois, no menu do portal.</p>
+    <fieldset class="tipos"><legend>Tipo de acesso</legend>${Object.entries(TIPOS_U).filter(([k]) => k !== 'sem_acesso').map(([k, [t, sub]]) => h`
+      <label class="op"><input type="radio" name="u-tipo" value="${k}" ${k === tipo0 && cru('checked')}><span><b>${t}</b><span class="sub">${sub}</span></span></label>`)}</fieldset>
+    <div id="u-cli"><label for="u-emp">Empresa que representa</label><select id="u-emp">${emps.map((e) => h`<option value="${e.slug}" ${e.slug === emp0 && cru('selected')}>${e.nome}</option>`)}</select>
+      <fieldset class="vagas-u"><legend>Vagas pelas quais responde</legend><div id="u-vagas"></div></fieldset></div>
+    <div class="acoes">${!novo && !eu && h`<button class="bt critico leve-c" type="button" id="u-rem">Remover</button>`}<span class="sep"></span>
+      <button class="bt leve" type="button" value="nao">Cancelar</button><button class="bt ambar" id="u-ok" value="sim">${novo ? 'Criar usuário' : 'Salvar'}</button></div></form>`;
+  const vagasDe = () => { const e = emps.find((x) => x.slug === $('#u-emp').value); const mesma = $('#u-emp').value === emp0;
+    $('#u-vagas').innerHTML = h`<label class="op"><input type="checkbox" id="u-todas" ${(!mesma || todas0) && cru('checked')}><span><b>Todas as vagas da empresa</b><span class="sub">Inclui as que abrirem depois</span></span></label>
+      ${(e?.vagas || []).map((v) => h`<label class="op"><input type="checkbox" name="u-vaga" value="${v.id}" ${mesma && !todas0 && vagas0.has(v.id) && cru('checked')}><span>${v.cargo}</span></label>`)}`;
+    const marca = () => { const t = $('#u-todas').checked; d.querySelectorAll('[name=u-vaga]').forEach((c) => { c.disabled = t; if (t) c.checked = false; }); };
+    $('#u-todas').onchange = marca; marca(); };
+  const mostra = () => { $('#u-cli').hidden = d.querySelector('[name=u-tipo]:checked')?.value !== 'cliente'; };
+  d.querySelectorAll('[name=u-tipo]').forEach((r) => { r.onchange = mostra; }); $('#u-emp').onchange = vagasDe; vagasDe(); mostra();
+  $('[value=nao]', d).onclick = () => d.close();
+  const erro = (t) => { const p = $('#u-erro'); p.textContent = t; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); };
+  if ($('#u-rem')) $('#u-rem').onclick = async () => {
+    if (!confirm(`Remover ${u.nome || u.email}? A pessoa perde o acesso na hora e a conta é apagada. Não dá para desfazer.`)) return;
+    try { await api('usuario_remover', { id: u.id }); d.close(); avisa('Usuário removido'); telaUsuarios(); } catch (e) { erro(ERROS_U[e.message] || 'Não deu para remover. Tente de novo.'); }
+  };
+  d.querySelector('form').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const tipo = d.querySelector('[name=u-tipo]:checked')?.value, emp = $('#u-emp').value;
+    const acessos = tipo !== 'cliente' ? [] : $('#u-todas').checked ? [{ empresa: emp, vaga_id: null }] : [...d.querySelectorAll('[name=u-vaga]:checked')].map((c) => ({ empresa: emp, vaga_id: c.value }));
+    const dados = { id: u?.id, nome: $('#u-nome').value.trim(), email: $('#u-email').value.trim(), senha: $('#u-senha').value, tipo, acessos };
+    if (!dados.nome) return erro(ERROS_U.nome);
+    if (!/^\S+@\S+\.\S+$/.test(dados.email)) return erro(ERROS_U.email);
+    if ((novo || dados.senha) && (dados.senha.length < 8 || dados.senha.length > 72)) return erro(ERROS_U.senha_curta);
+    if (tipo === 'cliente' && !acessos.length) return erro(ERROS_U.acesso);
+    $('#u-ok').disabled = true;
+    try { await api('usuario_salvar', dados); d.close(); avisa(novo ? 'Usuário criado' : 'Usuário salvo'); telaUsuarios(); }
+    catch (e) { $('#u-ok').disabled = false; erro(ERROS_U[e.message] || 'Não deu para salvar. Tente de novo.'); }
+  };
+  d.onclose = () => d.classList.remove('larga');
+  d.showModal(); $('#u-nome').focus();
+}
+function trocaSenha() {
+  const d = $('#caixa');
+  d.innerHTML = h`<form method="dialog" novalidate><h2>Trocar minha senha</h2><p class="erro" id="s-erro" role="alert" hidden></p>
+    <label for="s-nova">Nova senha</label><input id="s-nova" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Mínimo de 8 caracteres">
+    <label for="s-conf" style="margin-top:14px">Repita a nova senha</label><input id="s-conf" type="password" autocomplete="new-password" maxlength="72">
+    <div class="acoes"><button class="bt leve" type="button" value="nao">Cancelar</button><button class="bt" id="s-ok">Trocar senha</button></div></form>`;
+  $('[value=nao]', d).onclick = () => d.close();
+  const erro = (t) => { $('#s-erro').textContent = t; $('#s-erro').hidden = false; };
+  d.querySelector('form').onsubmit = async (ev) => {
+    ev.preventDefault(); const a = $('#s-nova').value;
+    if (a.length < 8 || a.length > 72) return erro(ERROS_U.senha_curta);
+    if (a !== $('#s-conf').value) return erro('As duas senhas não são iguais.');
+    $('#s-ok').disabled = true;
+    const { error } = await sb.auth.updateUser({ password: a });
+    if (error) { $('#s-ok').disabled = false; return erro(/same|different/i.test(error.message) ? 'A nova senha precisa ser diferente da atual.' : ERROS_U.senha_fraca); }
+    d.close(); avisa('Senha trocada');
+  };
+  d.showModal(); $('#s-nova').focus();
+}
+
+function semAcesso() {
+  $('#topo').innerHTML = '';
+  $('#miolo').innerHTML = h`<div class="caber vaga falha"><h1>Seu acesso ainda não foi liberado</h1><p class="sub">Peça ao administrador da Trevi para liberar as vagas da sua empresa.</p><button class="bt" id="sair-x">Sair</button></div>`;
+  $('#sair-x').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
+}
 function sair() { location.replace('index.html' + (location.hash.startsWith('#/') ? location.hash : '')); }
 
+// para quem é do cliente, a decisão da triagem é da Trevi
+function nomesPorPapel() {
+  const t = S.eu?.cliente ? 'Decisão da Trevi' : 'Sua decisão';
+  ESTAGIOS.revisao = t; const g = GRUPOS.find((x) => x.id === 'decisao'); if (g) g.nome = t;
+}
 async function carregaResumo() {
   const [r, t] = await Promise.all([api('resumo'), api('todos')]);
   Object.assign(S, { eu: r.eu, vagas: r.vagas, decidir: r.decidir, recentes: r.recentes, inv: r.investimento || [], eventos: r.eventos || [] });
+  nomesPorPapel();
   S.todos = t.candidatos.map((c) => ({ ...c, respostas: c.respostas || {}, utm: c.utm || {}, nc: c.notas_criterios || {} }));
   const visto = {}, chaves = (c) => ['e' + semAcento(c.email), 'w' + digitos(c.whatsapp).slice(-9)].map((k) => c.vaga_id + k);
   for (const c of S.todos) for (const k of chaves(c)) (visto[k] ||= new Set()).add(c.id);
@@ -142,6 +247,11 @@ function entra(escopo, vagaId) {
 async function rota() {
   const p = decodeURIComponent(location.hash).split('/').slice(1);
   let id = null;
+  if (p[0] === 'usuarios') {
+    if (!S.eu.admin) { location.replace('#/'); return; }
+    Object.assign(S, { escopo: 'usuarios', vagaId: null, abertoId: null, cands: [] });
+    fechaFicha(); telaTopo(); window.scrollTo(0, 0); return telaUsuarios();
+  }
   if (p[0] === 'candidatos') {
     id = p[1] || null;
     if (S.escopo !== 'todos') entra('todos', null);
@@ -157,7 +267,7 @@ async function rota() {
   if (id && S.cands.some((c) => c.id === id)) abreFicha(id); else fechaFicha();
 }
 function erroTela(e, denovo) {
-  if (['login', 'permissao'].includes(e.message)) return;
+  if (['login', 'sem_acesso'].includes(e.message)) return;
   console.error(e);
   $('#miolo').innerHTML = h`<div class="caber vaga falha"><h1>Não deu para carregar as aplicações</h1><p class="sub">Verifique a sua conexão e tente de novo. Nenhum dado foi perdido.</p><button class="bt" id="denovo">Tentar de novo</button></div>`;
   $('#denovo').onclick = denovo;
@@ -166,15 +276,18 @@ function erroTela(e, denovo) {
 /* ---------- telas ---------- */
 const iniciais = (n) => { const p = String(n || '?').trim().split(/\s+/); return (p[0][0] + (p.length > 1 ? p.at(-1)[0] : '')).toUpperCase(); };
 function telaTopo() {
-  const v = S.vagas.find((x) => x.id === S.vagaId);
+  const v = S.vagas.find((x) => x.id === S.vagaId), noPainel = !v && S.escopo !== 'usuarios';
   $('#topo').innerHTML = h`<div class="caber">
     <a href="#/" aria-label="Trevi Recruiter, visão geral"><img src="marca/logo-verde.png" alt="" width="67" height="38"></a>
-    <a class="ir geral-l ${!v && 'aqui'}" href="#/" ${!v && cru('aria-current="page"')}>Painel</a>
+    <a class="ir geral-l ${noPainel && 'aqui'}" href="#/" ${noPainel && cru('aria-current="page"')}>Painel</a>
     <details class="menu"><summary class="ir ${v && 'aqui'}"><span>${v ? `${v.cargo}, ${v.cliente}` : 'Vagas'}</span>${ico('desce')}</summary><div>
       ${S.vagas.map((x) => { const n = total(x, ['nova', 'revisao']); return h`<a href="${rotaVaga(x.id)}"><i class="m-bola" style="${estiloMarca(x)}"></i><span><b>${x.cargo}</b><span class="sub">${x.cliente}</span></span>${n > 0 && h`<span class="qtd">${n} para ver</span>`}</a>`; })}</div></details>
     <details class="menu fim"><summary aria-label="Menu de ${S.eu.nome}"><span class="rosto">${iniciais(S.eu.nome)}</span></summary><div>
-      <a href="implementacao.html">Implementação</a><a href="docs.html">Documentos</a><button id="sair">Sair</button></div></details></div>`;
+      <span class="eu"><b>${S.eu.nome}</b><span class="sub">${S.eu.admin ? 'Administrador' : S.eu.cliente ? 'Cliente' : 'Equipe Trevi'}</span></span>
+      ${S.eu.admin && h`<a href="#/usuarios">Usuários</a>`}${!S.eu.cliente && h`<a href="implementacao.html">Implementação</a><a href="docs.html">Documentos</a>`}
+      <button id="senha">Trocar minha senha</button><button id="sair">Sair</button></div></details></div>`;
   $('#sair').onclick = async () => { await sb.auth.signOut(); location.replace('index.html'); };
+  $('#senha').onclick = trocaSenha;
 }
 document.addEventListener('click', (e) => { document.querySelectorAll('.menu[open]').forEach((m) => { if (!m.contains(e.target) || e.target.closest('.menu > div a')) m.open = false; }); });
 
@@ -229,6 +342,10 @@ const FASES = [
   { id: 'f-finalistas', nome: 'Finalistas', rotulo: 'Finalistas e contratadas', ico: 'estrela', est: ['finalista', 'contratada'] },
   { id: 'contratadas', nome: 'Contratadas', ico: 'trofeu', est: ['contratada'] },
 ];
+// quem é de uma empresa cliente decide só a partir da dinâmica
+const POS_DINAMICA = ['dinamica', 'convidada', 'confirmada', 'dinamica_feita', 'entrevista', 'finalista', 'contratada'];
+const podeMover = (c, para) => !S.eu?.cliente || (POS_DINAMICA.includes(c.estagio) && [...POS_DINAMICA, 'reprovada', 'desistiu'].includes(para));
+const passosDe = (c) => (PASSOS[c.estagio] || []).filter(([k]) => podeMover(c, k));
 const grupoPorId = (id) => GRUPOS.find((g) => g.id === id) || FASES.find((f) => f.id && f.id === id);
 // os passos que fazem sentido num cartão: avançar, WhatsApp e reprovar
 const CURTO = { dinamica: 'Dinâmica', convidada: 'Convidada', confirmada: 'Confirmou', dinamica_feita: 'Participou', entrevista: 'Entrevista', finalista: 'Finalista', contratada: 'Contratar', reserva: 'Reserva' };
@@ -269,7 +386,7 @@ function telaGeral() {
   const FX = [['A', '80% ou mais'], ['B', '65% a 79%'], ['C', '50% a 64%'], ['D', 'Abaixo de 50%'], ['?', 'Sem nota, ainda na triagem']].map(([k, t]) => ({ k, t, n: cs.filter((c) => classeC(c) === k).length }));
   const ab = FX[0].n + FX[1].n;
   $('#miolo').innerHTML = h`<div class="caber painel">
-    ${dec.length > 0 && h`<a class="decide escuro" href="#/candidatos/${dec[0].id}" data-fila="decisao">
+    ${dec.length > 0 && !S.eu.cliente && h`<a class="decide escuro" href="#/candidatos/${dec[0].id}" data-fila="decisao">
       <span class="rostos" aria-hidden="true">${dec.slice(0, 3).map((c) => h`<i>${iniciais(c.nome)}</i>`)}${dec.length > 3 && h`<i>+${dec.length - 3}</i>`}</span>
       <span class="txt"><b>${plural(dec.length, 'pessoa espera', 'pessoas esperam')} a sua decisão</b><span>A triagem avaliou e parou onde a escolha é sua. Abre uma por vez, da maior nota para a menor.</span></span>
       <span class="bt ambar gd">Decidir agora<i>${ico('seta')}</i></span></a>`}
@@ -410,14 +527,14 @@ function telaLista() {
   if (!S.cands.length) $('#lista').innerHTML = h`<div class="bloco"><p class="vazio">${S.escopo === 'todos' ? 'Nenhuma aplicação com esses filtros de período, empresa e vaga.' : h`Nenhuma aplicação nesta vaga ainda.<br>Divulgue o link da vaga para começar a receber.`}</p></div>`;
   else if (S.modo === 'etapas') $('#lista').innerHTML = h`<div class="etapas" id="etapas">${GRUPOS.map((g) => { const cs = l.filter((c) => g.est.includes(c.estagio)); return h`
     <section class="coluna t-${g.id}" data-est="${g.est[0]}" data-g="${g.id}"><h3>${g.nome}<span>${cs.length}</span></h3><div class="pilha">
-      ${cs.map((c) => { const pr = (PASSOS[c.estagio] || [])[0], z = zap(c, vagaDe(c)), al = alertasDe(c).length;
-        return h`<div class="cartao" draggable="true" data-id="${c.id}">
+      ${cs.map((c) => { const ps = passosDe(c), pr = ps[0], z = zap(c, vagaDe(c)), al = alertasDe(c).length;
+        return h`<div class="cartao" draggable="${ps.length > 0}" data-id="${c.id}">
         <button class="abre"><strong>${c.nome}</strong>${S.escopo === 'todos' && h`<span class="c-m">${logo(vagaDe(c))}</span>`}<span class="sub">${[c.cidade, c.respostas.pretensao].filter(Boolean).join(' · ')}</span>
           ${(g.est.length > 1 || al > 0) && h`<span class="marcas">${g.est.length > 1 && selo(c.estagio)}${al > 0 && h`<span class="alerta" title="${alertasDe(c).join(' · ')}">${ico('alerta')}${plural(al, 'alerta', 'alertas')}</span>`}</span>`}</button>
         ${c.nota != null && nota(c, 'mini')}
         <div class="rapido">${pr && h`<button class="mini avanca" data-mover="${pr[0]}" title="${pr[1]}">${CURTO[pr[0]] || pr[1]}${ico('seta')}</button>`}
           ${z && h`<a class="mini" href="${z}" target="_blank" rel="noopener noreferrer" title="Mandar mensagem no WhatsApp" aria-label="WhatsApp de ${c.nome}">${ico('zap')}</a>`}
-          ${(PASSOS[c.estagio] || []).some((x) => x[0] === 'reprovada') && h`<button class="mini fora" data-mover="reprovada" title="Reprovar" aria-label="Reprovar ${c.nome}">${ico('x')}</button>`}</div>
+          ${ps.some((x) => x[0] === 'reprovada') && h`<button class="mini fora" data-mover="reprovada" title="Reprovar" aria-label="Reprovar ${c.nome}">${ico('x')}</button>`}</div>
         </div>`; })}</div></section>`; })}</div>`;
   else if (!l.length) $('#lista').innerHTML = h`<div class="bloco"><div class="vazio"><p>${S.f.grupo && !S.f.busca && !S.f.classe && !S.f.origem ? 'Ninguém nesta etapa agora.' : 'Nenhuma aplicação com esses filtros.'}</p><button class="bt" id="limpar">Ver todas</button></div></div>`;
   else $('#lista').innerHTML = h`<div class="bloco">
@@ -436,7 +553,7 @@ function telaLista() {
     $('#lote-x').onclick = () => { S.sel.clear(); telaLista(); };
   }
 }
-const opcoesEstagio = (menos) => Object.entries(ESTAGIOS).filter(([k]) => k !== menos).map(([k, t]) => h`<option value="${k}">${k === 'nova' ? 'Nova (devolver à triagem)' : k === 'revisao' ? 'Sua decisão' : t}</option>`);
+const opcoesEstagio = (menos, c) => Object.entries(ESTAGIOS).filter(([k]) => k !== menos && (!S.eu.cliente || (c ? podeMover(c, k) : [...POS_DINAMICA, 'reprovada', 'desistiu'].includes(k)))).map(([k, t]) => h`<option value="${k}">${k === 'nova' ? 'Nova (devolver à triagem)' : k === 'revisao' ? 'Sua decisão' : t}</option>`);
 
 $('#miolo').addEventListener('click', (e) => {
   const mv = e.target.closest('[data-mover]');
@@ -491,7 +608,8 @@ function pergunta(titulo, texto, botao) {
 }
 async function mover(ids, para) {
   let motivo = '';
-  const alvo = S.cands.filter((c) => ids.includes(c.id) && c.estagio !== para);
+  const todos = S.cands.filter((c) => ids.includes(c.id) && c.estagio !== para), alvo = todos.filter((c) => podeMover(c, para));
+  if (todos.length && !alvo.length) return avisa('Você decide a partir da dinâmica. A triagem fica com a Trevi.');
   if (!alvo.length) return;
   const quem = alvo.length === 1 ? alvo[0].nome : plural(alvo.length, 'aplicação', 'aplicações');
   if (para === 'reprovada') {
@@ -514,12 +632,13 @@ function avisa(texto, desfaz) {
   if (desfaz) $('button', a).onclick = async () => { a.hidden = true; try { await desfaz(); } catch (e) { falhou(e, 'Não deu para desfazer. Tente de novo.'); } };
   relogio = setTimeout(() => { a.hidden = true; }, desfaz ? 9000 : 4000);
 }
-function falhou(e, texto) { if (['login', 'permissao'].includes(e.message)) return; console.error(e); avisa(texto); }
+function falhou(e, texto) { if (['login', 'sem_acesso'].includes(e.message)) return; if (e.message === 'permissao') return avisa('Você não tem permissão para isso.'); console.error(e); avisa(texto); }
 
 async function atualiza() {
   await carregaResumo();
   telaTopo();
   if (!S.escopo) return telaGeral();
+  if (S.escopo === 'usuarios') return;
   if ($('#lista')) telaLista(); else telaVaga();
   if (S.abertoId) { S.historicoDe = null; telaFicha(); }
 }
@@ -558,7 +677,7 @@ const itens = (o) => Object.entries(o || {}).map(([k, t]) => h`<li><span>${k}</s
 function telaFicha() {
   const c = S.cands.find((x) => x.id === S.abertoId); if (!c) return fechar();
   const v = vagaDe(c), nc = c.nc, r = c.respostas, al = alertasDe(c), rasc = $('#anotacao')?.dataset.id === c.id ? $('#anotacao').value : '';
-  const passos = PASSOS[c.estagio] || [], l = filtrados(), pos = l.findIndex((x) => x.id === c.id), cal = nc.calibracao;
+  const passos = passosDe(c), l = filtrados(), pos = l.findIndex((x) => x.id === c.id), cal = nc.calibracao;
   const extra = Object.keys(r).filter((k) => !['caso', 'ferramentas', 'habilidades'].includes(k) && typeof r[k] !== 'object' && r[k] !== '');
   const anexo = (u, i, t) => url(u) && h`<a class="bt leve" href="${url(u)}" target="_blank" rel="noopener noreferrer">${ico(i)}${t}</a>`;
   const ab = { avaliacao: nc.dimensoes || al.length > 0, respostas: true, historico: true }, aba = ab[S.aba] ? S.aba : 'respostas';
@@ -573,7 +692,7 @@ function telaFicha() {
         ${nc.intervalo && h`<p class="sub" style="margin-top:14px">Falta informação: a nota final pode ficar entre ${num(nc.intervalo[0])} e ${num(nc.intervalo[1])}.</p>`}</section>`}
       ${nc.perguntas?.length > 0 && h`<section class="quadro verde"><h3>O que perguntar</h3><ol class="perg">${nc.perguntas.map((x) => h`<li>${x}</li>`)}</ol></section>`}
       ${nc.requisitos?.length > 0 && h`<section class="quadro"><h3>Requisitos</h3><ul class="req">${nc.requisitos.map((q) => h`<li><span><span class="selo ${REQ[q.status]?.[1]}">${REQ[q.status]?.[0] || q.status}</span></span><div><b>${q.texto}</b><p>${q.evidencia}</p></div></li>`)}</ul></section>`}
-      ${nc.dimensoes && (cal || c.estagio !== 'revisao') && h`<section class="quadro concorda"><div><h3>${cal ? (cal.concorda ? 'Você concordou com a triagem' : 'Você discordou da triagem') : 'A triagem acertou?'}</h3><p class="sub">${cal && !cal.concorda ? `Mudou para ${(ESTAGIOS[cal.estagio_ramon] || '').toLowerCase()}.` : nc.destino_motivo}</p></div>${!cal && h`<button class="bt" id="concordo">Sim, concordo</button>`}</section>`}`,
+      ${!S.eu.cliente && nc.dimensoes && (cal || c.estagio !== 'revisao') && h`<section class="quadro concorda"><div><h3>${cal ? (cal.concorda ? 'Você concordou com a triagem' : 'Você discordou da triagem') : 'A triagem acertou?'}</h3><p class="sub">${cal && !cal.concorda ? `Mudou para ${(ESTAGIOS[cal.estagio_ramon] || '').toLowerCase()}.` : nc.destino_motivo}</p></div>${!cal && h`<button class="bt" id="concordo">Sim, concordo</button>`}</section>`}`,
     respostas: () => h`
       ${r.caso && h`<h3>O caso que contou</h3><div class="balao leitura">${r.caso}</div>`}
       <section class="quadro"><h3>Respostas</h3><dl class="dados">${extra.map((k) => h`<dt>${ROTULOS[k] || k.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase())}</dt><dd>${r[k]}</dd>`)}${c.utm.utm_source && h`<dt>Campanha</dt><dd>${origemDe(c).replace('Anúncio ou link: ', '')}</dd>`}<dt>WhatsApp</dt><dd>${c.whatsapp}</dd><dt>E-mail</dt><dd>${c.email}</dd></dl></section>
@@ -591,7 +710,7 @@ function telaFicha() {
         <button id="fechar" aria-label="Fechar" title="Fechar (Esc)">${ico('x')}</button></div>
       <div class="f-id"><div><h2>${c.nome}</h2><p class="sub">${[S.escopo === 'todos' && v && v.cargo, c.cidade, `chegou em ${dataHora(c.recebido_em)}`].filter(Boolean).join(' · ')}</p>${selo(c.estagio)}</div>${nota(c)}</div>
       <div class="f-acoes">${passos.map(([k, t], i) => i === 0 ? h`<button class="bt ambar" data-para="${k}">${t}<i>${ico('seta')}</i></button>` : h`<button class="bt vidro" data-para="${k}">${t}</button>`)}
-        <select id="f-para" aria-label="Mover para outra etapa"><option value="">Outra etapa</option>${opcoesEstagio(c.estagio)}</select></div>
+        ${(!S.eu.cliente || POS_DINAMICA.includes(c.estagio)) && h`<select id="f-para" aria-label="Mover para outra etapa"><option value="">Outra etapa</option>${opcoesEstagio(c.estagio, c)}</select>`}</div>
     </header>
     <div class="abas" role="tablist">${[['avaliacao', 'Avaliação'], ['respostas', 'Respostas'], ['historico', 'Anotações']].filter(([k]) => ab[k]).map(([k, t]) => h`<button role="tab" data-aba="${k}" aria-selected="${k === aba}">${t}</button>`)}</div>
     <div class="f-corpo" id="f-corpo" role="tabpanel" tabindex="0">
@@ -606,7 +725,7 @@ function telaFicha() {
   $('#fechar').onclick = fechar;
   document.querySelectorAll('[data-viz]').forEach((b) => { b.onclick = () => ir(+b.dataset.viz); });
   document.querySelectorAll('[data-para]').forEach((b) => { b.onclick = () => mover([c.id], b.dataset.para); });
-  $('#f-para').onchange = (e) => { const p = e.target.value; e.target.value = ''; if (p) mover([c.id], p); };
+  if ($('#f-para')) $('#f-para').onchange = (e) => { const p = e.target.value; e.target.value = ''; if (p) mover([c.id], p); };
   if ($('#cv')) $('#cv').onclick = async () => {
     const j = window.open('', '_blank'); // abre já no clique, senão o navegador bloqueia
     try { const { url: u } = await api('curriculo', { id: c.id }); if (j) { j.opener = null; j.location = u; } else location.href = u; } catch (e) { j?.close(); falhou(e, 'Não deu para abrir o currículo. Tente de novo.'); }
