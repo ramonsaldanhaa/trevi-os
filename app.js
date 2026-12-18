@@ -88,7 +88,7 @@ async function api(acao, dados = {}) {
   if (!session) { sair(); throw new Error('login'); }
   const r = await fetch(`${SUPABASE_URL}/functions/v1/painel`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_ANON_KEY },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: SUPABASE_PUBLISHABLE_KEY },
     body: JSON.stringify({ acao, ...dados }),
   });
   const j = await r.json().catch(() => ({ ok: false }));

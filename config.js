@@ -1,6 +1,7 @@
 const SUPABASE_URL = 'https://cfpasrtzrppogyoofyri.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNmcGFzcnR6cnBwb2d5b29meXJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzMjM3NDEsImV4cCI6MjA5NDg5OTc0MX0.VLlpbRJC3fu6zd8RKdLroNBSPUMrgGOoGl8K8TlHLl0';
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Chave publicável (substitui a anon antiga, que deixa de valer no fim de 2026). É pública por natureza.
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_C5sOH3lAJYYtP0UfrB7YVw_v98RWurc';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
 async function requireAuth() {
   const { data: { session } } = await sb.auth.getSession();
