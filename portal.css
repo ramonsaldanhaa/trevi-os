@@ -317,3 +317,8 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
 }
 .usuarios .pagina { margin-bottom: 24px; } .so-cel { display: none; }
 @media (max-width: 820px) { .so-cel { display: inline; } }
+#u-cli { margin-top: 20px; } #u-cli > .dica-f { margin: -4px 0 6px !important; }
+.u-emp { display: grid; gap: 8px; } .u-emp + .u-emp { margin-top: 4px; }
+.u-emp-n { display: flex !important; align-items: center; gap: 10px; flex-wrap: wrap; }
+.u-vagas { display: grid; gap: 8px; margin-left: 30px; padding-left: 14px; border-left: 2px solid var(--salvia); }
+.so-leitor { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

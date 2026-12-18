@@ -77,7 +77,10 @@ function zap(c, v) {
   return `https://wa.me/${n}?text=${encodeURIComponent(oi)}`;
 }
 const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const pct = (a, b) => b ? num(a / b * 100) + '%' : '—';
+const pct = (a, b) => b ? num(a / b * 100) + '%' : null;
+const SEM = 'Sem dados';
+// "x% das entrevistas", ou "Sem entrevistas ainda" quando a base é zero
+const taxaDe = (a, b, de, nada) => b ? `${pct(a, b)} ${de}` : nada;
 const classeDe = (n) => n >= 80 ? 'A' : n >= 65 ? 'B' : n >= 50 ? 'C' : 'D';
 const classeC = (c) => c.nota == null ? '?' : classeDe(c.nota); // a cor segue o número que aparece
 const opc = (atual, l) => l.map(([k, t]) => h`<option value="${k}" ${k === atual && cru('selected')}>${t}</option>`);
@@ -108,8 +111,8 @@ async function api(acao, dados = {}) {
   return j;
 }
 /* ---------- usuários (só admin) ---------- */
-const TIPOS_U = { admin: ['Administrador', 'Vê tudo e cuida dos usuários'], equipe: ['Equipe Trevi', 'Vê e decide em todas as vagas'], cliente: ['Cliente', 'Vê as vagas da empresa e decide a partir da dinâmica'], sem_acesso: ['Sem acesso', 'Ainda não pode entrar no portal'] };
-const ERROS_U = { email_existe: 'Já existe um usuário com esse e-mail.', senha_curta: 'A senha precisa ter de 8 a 72 caracteres.', senha_fraca: 'Essa senha foi recusada. Escolha uma senha mais forte.', email: 'Confira o e-mail.', nome: 'Preencha o nome.', acesso: 'Escolha pelo menos uma vaga da empresa.', empresa: 'Escolha a empresa.', vaga: 'Escolha vagas da empresa escolhida.', proprio: 'Você não pode tirar o seu próprio acesso de administrador.', nao_encontrado: 'Esse usuário não existe mais.' };
+const TIPOS_U = { admin: ['Administrador', 'Vê tudo e cuida dos usuários'], equipe: ['Equipe Trevi', 'Vê e decide em todas as vagas'], cliente: ['Cliente', 'Vê as vagas das empresas dele e decide a partir da dinâmica'], sem_acesso: ['Sem acesso', 'Ainda não pode entrar no portal'] };
+const ERROS_U = { email_existe: 'Já existe um usuário com esse e-mail.', senha_curta: 'A senha precisa ter de 8 a 72 caracteres.', senha_fraca: 'Essa senha foi recusada. Escolha uma senha mais forte.', email: 'Confira o e-mail.', nome: 'Preencha o nome.', acesso: 'Marque pelo menos uma empresa.', empresa: 'Escolha a empresa.', vaga: 'Escolha vagas da empresa escolhida.', proprio: 'Você não pode tirar o seu próprio acesso de administrador.', nao_encontrado: 'Esse usuário não existe mais.' };
 const empresas = () => { const m = new Map(); for (const v of S.vagas) { const k = slugDe(v); if (!m.has(k)) m.set(k, { slug: k, nome: v.cliente, vagas: [] }); m.get(k).vagas.push(v); } return [...m.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); };
 async function telaUsuarios() {
   document.title = 'Usuários · Trevi Recruiter';
@@ -137,8 +140,10 @@ function listaUsuarios() {
 }
 function formUsuario(u) {
   const d = $('#caixa'), novo = !u, emps = empresas(), eu = u && u.nome === S.eu.nome && u.tipo === 'admin';
-  const tipo0 = u?.tipo && u.tipo !== 'sem_acesso' ? u.tipo : 'cliente', emp0 = u?.acessos?.[0]?.empresa || emps[0]?.slug || '';
-  const todas0 = !u || u.acessos.some((a) => a.vaga_id === null), vagas0 = new Set((u?.acessos || []).map((a) => a.vaga_id).filter(Boolean));
+  const tipo0 = u?.tipo && u.tipo !== 'sem_acesso' ? u.tipo : 'cliente', ac0 = u?.acessos || [];
+  // por empresa: marcada? todas as vagas? quais vagas?
+  const tem0 = (e) => ac0.some((a) => a.empresa === e.slug), todas0 = (e) => !tem0(e) || ac0.some((a) => a.empresa === e.slug && a.vaga_id === null);
+  const vaga0 = (v) => ac0.some((a) => a.vaga_id === v.id);
   d.classList.add('larga');
   d.innerHTML = h`<form method="dialog" class="f-usu" novalidate><h2>${novo ? 'Novo usuário' : 'Editar usuário'}</h2>
     <p class="erro" id="u-erro" role="alert" hidden></p>
@@ -148,17 +153,22 @@ function formUsuario(u) {
     <p class="dica-f">Passe a senha para a pessoa por um canal seguro. Ela pode trocar depois, no menu do portal.</p>
     <fieldset class="tipos"><legend>Tipo de acesso</legend>${Object.entries(TIPOS_U).filter(([k]) => k !== 'sem_acesso').map(([k, [t, sub]]) => h`
       <label class="op"><input type="radio" name="u-tipo" value="${k}" ${k === tipo0 && cru('checked')}><span><b>${t}</b><span class="sub">${sub}</span></span></label>`)}</fieldset>
-    <div id="u-cli"><label for="u-emp">Empresa que representa</label><select id="u-emp">${emps.map((e) => h`<option value="${e.slug}" ${e.slug === emp0 && cru('selected')}>${e.nome}</option>`)}</select>
-      <fieldset class="vagas-u"><legend>Vagas pelas quais responde</legend><div id="u-vagas"></div></fieldset></div>
+    <fieldset id="u-cli"><legend>Empresas que representa</legend><p class="dica-f">Marque uma ou mais. Em cada uma, escolha todas as vagas ou só algumas.</p>
+      ${emps.map((e) => h`<div class="u-emp" data-emp="${e.slug}">
+        <label class="op"><input type="checkbox" name="u-emp" value="${e.slug}" ${tem0(e) && cru('checked')}><span class="u-emp-n">${logo(e.vagas[0])}<b class="so-leitor">${e.nome}</b></span></label>
+        <div class="u-vagas"><label class="op"><input type="checkbox" class="u-todas" ${todas0(e) && cru('checked')}><span><b>Todas as vagas da empresa</b><span class="sub">Inclui as que abrirem depois</span></span></label>
+          ${e.vagas.map((v) => h`<label class="op"><input type="checkbox" name="u-vaga" value="${v.id}" ${!todas0(e) && vaga0(v) && cru('checked')}><span>${v.cargo}</span></label>`)}</div></div>`)}
+    </fieldset>
     <div class="acoes">${!novo && !eu && h`<button class="bt critico leve-c" type="button" id="u-rem">Remover</button>`}<span class="sep"></span>
       <button class="bt leve" type="button" value="nao">Cancelar</button><button class="bt ambar" id="u-ok" value="sim">${novo ? 'Criar usuário' : 'Salvar'}</button></div></form>`;
-  const vagasDe = () => { const e = emps.find((x) => x.slug === $('#u-emp').value); const mesma = $('#u-emp').value === emp0;
-    $('#u-vagas').innerHTML = h`<label class="op"><input type="checkbox" id="u-todas" ${(!mesma || todas0) && cru('checked')}><span><b>Todas as vagas da empresa</b><span class="sub">Inclui as que abrirem depois</span></span></label>
-      ${(e?.vagas || []).map((v) => h`<label class="op"><input type="checkbox" name="u-vaga" value="${v.id}" ${mesma && !todas0 && vagas0.has(v.id) && cru('checked')}><span>${v.cargo}</span></label>`)}`;
-    const marca = () => { const t = $('#u-todas').checked; d.querySelectorAll('[name=u-vaga]').forEach((c) => { c.disabled = t; if (t) c.checked = false; }); };
-    $('#u-todas').onchange = marca; marca(); };
+  const marcaEmp = (bloco) => {
+    const ligada = $('[name=u-emp]', bloco).checked, todas = $('.u-todas', bloco).checked;
+    $('.u-vagas', bloco).hidden = !ligada;
+    bloco.querySelectorAll('[name=u-vaga]').forEach((c) => { c.disabled = todas; if (todas) c.checked = false; });
+  };
+  d.querySelectorAll('.u-emp').forEach((b) => { b.querySelectorAll('input').forEach((i) => { i.onchange = () => marcaEmp(b); }); marcaEmp(b); });
   const mostra = () => { $('#u-cli').hidden = d.querySelector('[name=u-tipo]:checked')?.value !== 'cliente'; };
-  d.querySelectorAll('[name=u-tipo]').forEach((r) => { r.onchange = mostra; }); $('#u-emp').onchange = vagasDe; vagasDe(); mostra();
+  d.querySelectorAll('[name=u-tipo]').forEach((r) => { r.onchange = mostra; }); mostra();
   $('[value=nao]', d).onclick = () => d.close();
   const erro = (t) => { const p = $('#u-erro'); p.textContent = t; p.hidden = false; p.scrollIntoView({ block: 'nearest' }); };
   if ($('#u-rem')) $('#u-rem').onclick = async () => {
@@ -167,12 +177,20 @@ function formUsuario(u) {
   };
   d.querySelector('form').onsubmit = async (ev) => {
     ev.preventDefault();
-    const tipo = d.querySelector('[name=u-tipo]:checked')?.value, emp = $('#u-emp').value;
-    const acessos = tipo !== 'cliente' ? [] : $('#u-todas').checked ? [{ empresa: emp, vaga_id: null }] : [...d.querySelectorAll('[name=u-vaga]:checked')].map((c) => ({ empresa: emp, vaga_id: c.value }));
+    const tipo = d.querySelector('[name=u-tipo]:checked')?.value, acessos = [];
+    let semVaga = null;
+    if (tipo === 'cliente') for (const b of d.querySelectorAll('.u-emp')) {
+      if (!$('[name=u-emp]', b).checked) continue;
+      const emp = b.dataset.emp, vs = [...b.querySelectorAll('[name=u-vaga]:checked')].map((c) => c.value);
+      if ($('.u-todas', b).checked) acessos.push({ empresa: emp, vaga_id: null });
+      else if (vs.length) vs.forEach((v) => acessos.push({ empresa: emp, vaga_id: v }));
+      else semVaga ||= emps.find((e) => e.slug === emp)?.nome;
+    }
     const dados = { id: u?.id, nome: $('#u-nome').value.trim(), email: $('#u-email').value.trim(), senha: $('#u-senha').value, tipo, acessos };
     if (!dados.nome) return erro(ERROS_U.nome);
     if (!/^\S+@\S+\.\S+$/.test(dados.email)) return erro(ERROS_U.email);
     if ((novo || dados.senha) && (dados.senha.length < 8 || dados.senha.length > 72)) return erro(ERROS_U.senha_curta);
+    if (semVaga) return erro(`Escolha as vagas de ${semVaga} ou marque todas as vagas da empresa.`);
     if (tipo === 'cliente' && !acessos.length) return erro(ERROS_U.acesso);
     $('#u-ok').disabled = true;
     try { await api('usuario_salvar', dados); d.close(); avisa(novo ? 'Usuário criado' : 'Usuário salvo'); telaUsuarios(); }
@@ -372,8 +390,9 @@ function telaGeral() {
   const contratadas = S.todos.filter((c) => c.estagio === 'contratada' && abertas.some((v) => v.id === c.vaga_id)).length;
   const inv = S.inv.filter((i) => ids.has(i.vaga_id) && (!ini || dia(i.dia) >= ini)), investido = inv.reduce((a, i) => a + i.valor, 0);
   const invEm = S.inv.reduce((m, i) => (i.em > m ? i.em : m), ''), cpl = cs.length && inv.length ? investido / cs.length : null;
-  const taxa = [cpl != null ? `${brl(cpl)} por aplicação` : plural(vs.length, 'vaga', 'vagas'), `${pct(fs[1].n, fs[0].n)} das aplicações`, `${pct(fs[2].n, fs[1].n)} das triadas`,
-    `${pct(fs[3].n, fs[2].n)} da dinâmica`, `${pct(fs[4].n, fs[3].n)} das entrevistas`, `${pct(fs[5].n, fs[4].n)} dos finalistas`];
+  const taxa = [cpl != null ? `${brl(cpl)} por aplicação` : plural(vs.length, 'vaga', 'vagas'), taxaDe(fs[1].n, fs[0].n, 'das aplicações', 'Sem aplicações ainda'),
+    taxaDe(fs[2].n, fs[1].n, 'das triadas', 'Sem triadas ainda'), taxaDe(fs[3].n, fs[2].n, 'da dinâmica', 'Sem dinâmica ainda'),
+    taxaDe(fs[4].n, fs[3].n, 'das entrevistas', 'Sem entrevistas ainda'), taxaDe(fs[5].n, fs[4].n, 'dos finalistas', 'Sem finalistas ainda')];
   const avisos = [];
   if (novas) avisos.push(h`<a class="chip" href="#/candidatos" data-fila="novas">${ico('alerta')}${plural(novas, 'aplicação nova espera', 'aplicações novas esperam')} a triagem</a>`);
   for (const v of abertas) {
@@ -397,14 +416,14 @@ function telaGeral() {
         <header class="card-t"><h2>Da aplicação à contratação</h2><span class="sub">Clique numa etapa para ver os candidatos</span></header>
         <ol class="degraus">${fs.map((f, i) => h`<li><a href="#/candidatos" data-fila="${f.id}" class="d${i}"><span class="rot">${ico(f.ico)}${f.nome}</span>
           <span class="trilho"><b style="width:${Math.max(9, f.n / topo * 100)}%">${f.n}</b></span><span class="taxa">${taxa[i]}</span></a></li>`)}</ol>
-        <a class="perdidos" href="#/candidatos" data-fila="fora">${ico('x')}<span>Encerradas <span class="sub">(reprovadas, desistências e duplicadas)</span></span><b>${fora}</b><span class="sub">${pct(fora, fs[0].n)} das aplicações</span></a>
+        <a class="perdidos" href="#/candidatos" data-fila="fora">${ico('x')}<span>Encerradas <span class="sub">(reprovadas, desistências e duplicadas)</span></span><b>${fora}</b><span class="sub">${taxaDe(fora, fs[0].n, 'das aplicações', 'Sem aplicações ainda')}</span></a>
       </section>
       <div class="kpis">
-        ${kpi('Qualidade média', media == null ? '—' : h`${num(media)}%`, notas.length ? `Nota de 0 a 100 de ${plural(notas.length, 'candidato avaliado', 'candidatos avaliados')}` : 'Ninguém avaliado ainda', media == null ? '' : 'q' + classeDe(media))}
-        ${kpi('Vão para a dinâmica', pct(fs[2].n, fs[1].n), `${fs[2].n} de ${plural(fs[1].n, 'triada', 'triadas')}`)}
+        ${kpi('Qualidade média', media == null ? SEM : h`${num(media)}%`, notas.length ? `Nota de 0 a 100 de ${plural(notas.length, 'candidato avaliado', 'candidatos avaliados')}` : 'Ninguém avaliado ainda', media == null ? '' : 'q' + classeDe(media))}
+        ${kpi('Vão para a dinâmica', pct(fs[2].n, fs[1].n) ?? SEM, `${fs[2].n} de ${plural(fs[1].n, 'triada', 'triadas')}`)}
         ${kpi('Vagas abertas', abertas.length, `${plural(new Set(abertas.map((v) => v.cliente)).size, 'empresa', 'empresas')}, ${plural(posicoes, 'pessoa a contratar', 'pessoas a contratar')}`)}
         ${kpi('Faltam contratar', Math.max(0, posicoes - contratadas), `${contratadas} de ${posicoes} já ${contratadas === 1 ? 'contratada' : 'contratadas'}`)}
-        ${kpi('Custo por aplicação', cpl == null ? '—' : brl(cpl), cpl == null ? 'Sem investimento no período' : `${brl(investido)} ÷ ${plural(cs.length, 'aplicação', 'aplicações')}`)}
+        ${kpi('Custo por aplicação', cpl == null ? SEM : brl(cpl), cpl == null ? 'Sem investimento no período' : `${brl(investido)} ÷ ${plural(cs.length, 'aplicação', 'aplicações')}`)}
         ${kpi('Investido em anúncios', brl(investido), invEm ? `Meta Ads, atualizado em ${dataHora(invEm)}` : 'Sem dados de anúncio ainda')}
       </div>
     </div>
@@ -418,7 +437,7 @@ function telaGeral() {
       <section class="card">
         <header class="card-t"><h2>Qualidade dos candidatos</h2></header>
         <p class="sub">Nota da triagem pela régua de cada vaga. Clique numa faixa para ver quem está nela.</p>
-        <div class="media-q"><b class="q${media == null ? '' : classeDe(media)}">${media == null ? '—' : num(media) + '%'}</b><span>nota média${notas.length > 0 && h`<br>A e B somam ${pct(ab, notas.length)} dos avaliados`}</span></div>
+        <div class="media-q"><b class="q${media == null ? '' : classeDe(media)}">${media == null ? SEM : num(media) + '%'}</b><span>nota média${notas.length > 0 && h`<br>A e B somam ${pct(ab, notas.length)} dos avaliados`}</span></div>
         <div class="pilha-q" role="img" aria-label="Distribuição por classe">${FX.filter((f) => f.n).map((f) => h`<i class="c${f.k === '?' ? 'x' : f.k}" style="flex:${f.n}"></i>`)}</div>
         <ul class="faixas">${FX.map((f) => h`<li><a href="#/candidatos" data-fila="" data-classe="${f.k}"><i class="c${f.k === '?' ? 'x' : f.k}"></i><span>${f.k === '?' ? f.t : h`Classe ${f.k} <span class="sub">${f.t}</span>`}</span><b>${f.n}</b><span class="sub">${pct(f.n, cs.length)}</span></a></li>`)}</ul>
       </section>
