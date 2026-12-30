@@ -18,6 +18,9 @@ const GRUPOS = [
   { id: 'contratadas', nome: 'Contratadas', est: ['contratada'] },
   { id: 'fora', nome: 'Encerradas', est: ['reprovada', 'desistiu', 'duplicada'] },
 ];
+// no quadro, cada etapa da dinâmica tem a sua coluna: avançar sempre muda o cartão de lugar
+const NOMES_COL = { dinamica: 'Selecionadas', convidada: 'Convidadas', confirmada: 'Confirmadas', dinamica_feita: 'Dinâmica feita' };
+const COLUNAS = GRUPOS.flatMap((g) => g.id === 'dinamica' ? g.est.map((e) => ({ id: e, cor: g.id, nome: NOMES_COL[e], est: [e] })) : [g]);
 // o próximo passo natural de cada estágio; o primeiro é o botão principal
 const PASSOS = {
   nova: [['dinamica', 'Selecionar para a dinâmica'], ['reserva', 'Reserva'], ['reprovada', 'Reprovar']],
@@ -403,8 +406,8 @@ const grupoPorId = (id) => GRUPOS.find((g) => g.id === id) || FASES.find((f) => 
 // os passos que fazem sentido num cartão: avançar, WhatsApp e reprovar
 // a trilha até a contratação; voltar é sempre um passo atrás nela
 const TRILHA = ['revisao', 'dinamica', 'convidada', 'confirmada', 'dinamica_feita', 'entrevista', 'finalista', 'contratada'];
-const voltaDe = (c) => { const k = TRILHA[TRILHA.indexOf(c.estagio) - 1]; return k && podeMover(c, k) ? k : null; };
-const CURTO = { dinamica: 'Dinâmica', convidada: 'Convidada', confirmada: 'Confirmou', dinamica_feita: 'Participou', entrevista: 'Entrevista', finalista: 'Finalista', contratada: 'Contratar', reserva: 'Reserva' };
+const voltaDe = (c) => { const k = ['pendente', 'reserva'].includes(c.estagio) ? 'revisao' : TRILHA[TRILHA.indexOf(c.estagio) - 1]; return k && podeMover(c, k) ? k : null; };
+const CURTO = { dinamica: 'Selecionar', convidada: 'Convidada', confirmada: 'Confirmou', dinamica_feita: 'Participou', entrevista: 'Entrevista', finalista: 'Finalista', contratada: 'Contratar', reserva: 'Reserva' };
 
 function cabecalho(aba) {
   const clientes = [...new Set(S.vagas.map((v) => v.cliente))].sort(), vs = S.vagas.filter((v) => !S.g.cliente || v.cliente === S.g.cliente);
@@ -630,8 +633,8 @@ function telaLista() {
   $('#funil').innerHTML = h`${[{ id: '', nome: 'Todas', n: S.cands.length }, ...(fase ? [{ ...fase, nome: fase.rotulo, n: S.cands.filter((c) => fase.est.includes(c.estagio)).length }] : []), ...GRUPOS.map((g) => ({ ...g, n: S.cands.filter((c) => g.est.includes(c.estagio)).length }))]
     .map((g) => h`<button data-g="${g.id}" class="${!g.n && 'zero'} t-${g.id || 'todas'}" aria-pressed="${S.f.grupo === g.id}"><b>${g.n}</b>${g.nome}${pontos(g.n, 84)}</button>`)}`;
   if (!S.cands.length) $('#lista').innerHTML = h`<div class="bloco"><p class="vazio">${S.escopo === 'todos' ? 'Nenhuma aplicação com esses filtros de período, empresa e vaga.' : h`Nenhuma aplicação nesta vaga ainda.<br>Divulgue o link da vaga para começar a receber.`}</p></div>`;
-  else if (S.modo === 'etapas') $('#lista').innerHTML = h`<div class="etapas" id="etapas">${GRUPOS.map((g) => { const cs = l.filter((c) => g.est.includes(c.estagio)); return h`
-    <section class="coluna t-${g.id}" data-est="${g.est[0]}" data-g="${g.id}"><h3>${g.nome}<span>${cs.length}</span></h3><div class="pilha">
+  else if (S.modo === 'etapas') $('#lista').innerHTML = h`<div class="etapas" id="etapas">${COLUNAS.map((g) => { const cs = l.filter((c) => g.est.includes(c.estagio)); return h`
+    <section class="coluna t-${g.cor || g.id} ${!cs.length && 'vazia'}" data-est="${g.est[0]}" data-g="${g.id}"><h3>${g.nome}<span>${cs.length}</span></h3><div class="pilha">
       ${cs.map((c) => { const ps = passosDe(c), pr = ps[0], z = zap(c, vagaDe(c)), al = alertasDe(c).length;
         return h`<div class="cartao" draggable="${opcoesEstagio(c.estagio, c).length > 0}" data-id="${c.id}">
         <button class="abre"><strong>${c.nome}</strong>${S.escopo === 'todos' && h`<span class="c-m">${logo(vagaDe(c))}</span>`}<span class="sub">${[c.cidade, c.respostas.pretensao].filter(Boolean).join(' · ')}</span>
@@ -650,7 +653,7 @@ function telaLista() {
       <div class="some sub">${S.escopo === 'todos' ? h`<span class="v-l">${logo(vagaDe(c))}${vagaDe(c)?.cargo}</span>` : h`${c.respostas.area}<br>${c.respostas.tempo_atuacao}`}</div><div class="pret">${c.respostas.pretensao}</div>
       <div class="est">${selo(c.estagio)}${al.length > 0 && grupoDe(c.estagio).id !== 'fora' && h`<span class="alerta" title="${al.join('\n')}">${ico('alerta')}${plural(al.length, 'alerta', 'alertas')}</span>`}</div>
       <div class="sub quando" title="${dataHora(c.recebido_em)}">${quando(c.recebido_em)}</div></div>`; })}</div>`;
-  if (rolou && $('#etapas')) { $('#etapas').scrollLeft = rolou[0]; document.querySelectorAll('.coluna').forEach((c) => { $('.pilha', c).scrollTop = rolou[1].get(c.dataset.g) || 0; }); }
+  if (rolou && $('#etapas')) { $('#etapas').scrollLeft = Date.now() < rolando.ate ? rolando.x : rolou[0]; document.querySelectorAll('.coluna').forEach((c) => { $('.pilha', c).scrollTop = rolou[1].get(c.dataset.g) || 0; }); }
   if ($('#todos')) $('#todos').indeterminate = S.sel.size > 0 && S.sel.size < l.length;
   $('#lote').innerHTML = S.sel.size ? h`<div class="lote escuro"><span>${plural(S.sel.size, 'selecionada', 'selecionadas')}</span>
     <select id="lote-para" aria-label="Mover selecionadas para"><option value="">Mover para…</option>${opcoesEstagio()}</select><button class="bt vidro" id="lote-x">Limpar seleção</button></div>` : '';
@@ -750,7 +753,7 @@ document.addEventListener('dragover', (e) => {
 document.addEventListener('drop', (e) => {
   const col = colunaEm(e); if (!col) return; e.preventDefault();
   const c = S.cands.find((x) => x.id === arrasta); fimArrasta();
-  if (c && grupoDe(c.estagio).id !== col.dataset.g) mover([c.id], col.dataset.est);
+  if (c && !COLUNAS.find((g) => g.id === col.dataset.g).est.includes(c.estagio)) mover([c.id], col.dataset.est);
 });
 
 /* ---------- ações ---------- */
@@ -769,6 +772,16 @@ let salvando = 0, filaSalva = Promise.resolve();
 // uma mudança por vez, na ordem em que foram feitas
 function salva(acao, dados) { const p = filaSalva.then(() => api(acao, dados)); filaSalva = p.catch(() => {}); return p; }
 function poe(mapa, so) { mexeu++; for (const c of S.todos) if (mapa.has(c.id) && (!so || c.estagio === so)) c.estagio = mapa.get(c.id); if ($('#lista')) telaLista(); if (S.abertoId && mapa.has(S.abertoId)) telaFicha(); }
+// leva o quadro até o cartão que mudou de coluna, se ela não estiver inteira na tela
+let rolando = { ate: 0 }; // se a tela recarregar no meio do deslize, ele termina no lugar certo
+function mostra(id) {
+  const q = $('#etapas'), k = q && [...q.querySelectorAll('.cartao')].find((x) => x.dataset.id === id); if (!k) return;
+  const p = k.closest('.pilha'), a = q.getBoundingClientRect(), b = k.closest('.coluna').getBoundingClientRect(), y = k.getBoundingClientRect(), z = p.getBoundingClientRect();
+  if (y.top < z.top || y.bottom > z.bottom) p.scrollTop += y.top - z.top - 8;
+  const f = b.right > a.right - 24 ? b.right - a.right + 24 : b.left < a.left + 24 ? b.left - a.left - 24 : 0;
+  if (f) { rolando = { x: q.scrollLeft + f, ate: Date.now() + 1000 }; q.scrollTo({ left: rolando.x, behavior: 'smooth' }); }
+  k.classList.add('chegou');
+}
 async function mover(ids, para) {
   let motivo = '';
   const todos = S.cands.filter((c) => ids.includes(c.id) && c.estagio !== para), alvo = todos.filter((c) => podeMover(c, para));
@@ -785,6 +798,7 @@ async function mover(ids, para) {
   const antes = new Map(alvo.map((c) => [c.id, c.estagio]));
   const marcadas = S.sel; S.sel = new Set();
   salvando++; poe(new Map(alvo.map((c) => [c.id, para])));
+  if (alvo.length === 1 && grupoDe(para).id !== 'fora') mostra(alvo[0].id);
   if (prox !== null && !filtrados().some((c) => c.id === alvo[0].id)) location.replace(rotaAqui(prox));
   let r;
   try { r = await salva('mover', { ids: [...antes.keys()], estagio: para, motivo }); } catch (e) {

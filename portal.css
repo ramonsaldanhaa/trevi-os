@@ -205,13 +205,13 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
 .alerta { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 500; color: var(--atencao); padding-left: 2px; } .alerta .ico { width: 15px; height: 15px; }
 .lote { position: sticky; bottom: 20px; z-index: 3; margin-top: 18px; border-radius: 999px; padding: 10px 12px 10px 26px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; box-shadow: 0 30px 60px -20px rgba(15,34,25,.6); } .lote span { margin-right: auto; font-weight: 600; } .lote select { color: var(--tinta); }
 .etapas { display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; padding: 4px var(--borda-x) 16px; margin: 0 calc(var(--borda-x) * -1); }
-.coluna { flex: 0 0 272px; background: var(--cf, var(--salvia)); border-radius: var(--r); padding: 16px 10px 10px; transition: box-shadow .2s; } .coluna.alvo { box-shadow: inset 0 0 0 2px var(--verde); }
+.coluna { flex: 0 0 272px; background: var(--cf, var(--salvia)); border-radius: var(--r); padding: 16px 10px 10px; transition: box-shadow .2s; } .coluna.alvo { box-shadow: inset 0 0 0 2px var(--verde); } .coluna.vazia { flex-basis: 190px; }
 .coluna h3 { font-size: 16px; font-weight: 600; letter-spacing: -.02em; color: var(--ct, var(--verde)); display: flex; justify-content: space-between; align-items: center; padding: 0 8px 12px; }
 .coluna h3 span { font: 600 13px/1 var(--ui); letter-spacing: 0; color: var(--ct); background: rgba(255,255,255,.6); border-radius: 999px; padding: 5px 10px; } .coluna.t-contratadas h3 span { background: rgba(247,248,245,.14); }
 .pilha { display: grid; gap: 8px; align-content: start; min-height: 120px; max-height: calc(100vh - 330px); overflow-y: auto; }
 .cartao { background: var(--branco); border: 1px solid transparent; border-radius: 14px; padding: 13px 12px 10px 14px; width: 100%; cursor: grab; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-items: start;
   box-shadow: 0 1px 2px rgba(15,34,25,.07); transition: border-color .2s, box-shadow .25s var(--curva), transform .25s var(--curva); }
-.cartao:hover { border-color: rgba(26,58,42,.35); box-shadow: 0 14px 28px -18px rgba(15,34,25,.45); transform: translateY(-1px); } .cartao.indo { opacity: .4; }
+.cartao:hover { border-color: rgba(26,58,42,.35); box-shadow: 0 14px 28px -18px rgba(15,34,25,.45); transform: translateY(-1px); } .cartao.indo { opacity: .4; } .cartao.chegou { animation: chegou 1.8s ease-out; } @keyframes chegou { from { box-shadow: 0 0 0 3px var(--verde); } }
 .cartao .abre { text-align: left; min-width: 0; cursor: pointer; border-radius: 8px; } .cartao strong { font: 600 15px/1.3 var(--tit); letter-spacing: -.02em; color: var(--verde); overflow-wrap: anywhere; display: block; }
 .cartao .sub { font-size: 13.5px; display: block; margin-top: 3px; line-height: 1.4; }
 .cartao .marcas { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 9px; } .cartao .selo { padding: 4px 10px; font-size: 12.5px; } .cartao .alerta { font-size: 13px; }
