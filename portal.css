@@ -343,9 +343,10 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
 .vazio-p { padding: 14px 0 4px; }
 .troca.grande { padding: 5px; } .troca.grande button { min-height: 40px; padding: 8px 22px; font-size: 15px; }
 .vagas-c .card-t { margin-bottom: 6px; }
-.vrs { display: grid; }
+.vrs { display: grid; grid-template-columns: minmax(0, 1fr); }
 .vr { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: 'i t n' 'i b p'; gap: 6px 12px; align-items: center; padding: 11px 10px; margin: 0 -10px; border-radius: 12px; text-decoration: none; }
-.vr + .vr { border-top: 1px solid rgba(20,32,25,.07); } .vr:hover { background: #F1F5F1; }
+.vr-l + .vr-l { border-top: 1px solid rgba(20,32,25,.07); padding-top: 4px; margin-top: 4px; }
+.vr-f { display: flex; align-items: center; gap: 8px; padding: 0 0 10px 56px; } .vr-f .sub { font-size: 12.5px; margin-right: auto; } .vr:hover { background: #F1F5F1; }
 .vr .mq { grid-area: i; align-self: start; } .vr-t { grid-area: t; display: grid; gap: 2px; min-width: 0; } .vr-t b { font-weight: 600; font-size: 15.5px; color: var(--verde); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .vr-t .sub { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vr-t .venceu { color: var(--critico); font-weight: 600; }
 .vr-n { grid-area: n; text-align: right; white-space: nowrap; } .vr-n b { font: 700 22px/1 var(--tit); letter-spacing: -.03em; color: var(--verde); font-variant-numeric: tabular-nums; } .vr-n .sub { font-size: 12.5px; margin-left: 3px; }
@@ -487,3 +488,7 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
   .so-gaveta .f-lista { border-top: 0; padding-top: 0; margin-top: 0; }
 }
 .globais:focus { outline: none; }
+@media (max-width: 820px) {
+  .vr-f .sub, .so-comp { display: none; } .vr-f .mini { flex: 1; height: 44px; font-size: 14px; }
+  .vaga-t .acoes { width: 100%; } .vaga-t .acoes .bt { flex: 1 1 auto; padding: 8px 14px; }
+}

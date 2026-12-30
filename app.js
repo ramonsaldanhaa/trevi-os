@@ -39,6 +39,7 @@ const ICONES = {
   zap: '<path d="M4 20l1.3-4A8 8 0 1 1 8.2 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6.5 8.5 7 8.5-7"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>', video: '<rect x="3" y="6" width="12" height="12" rx="1.5"/><path d="m15 11 6-3v8l-6-3"/>',
   link: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  abrir: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5.5H4.5V6H10"/>', copiar: '<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/>',
   busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', seta: '<path d="M5 12h14m-6-6 6 6-6 6"/>', alerta: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5m0 2.5v.01"/>', certo: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', pessoas: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14.5c1.6.7 2.7 2.3 3 4.5"/>', filtro: '<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>', casa: '<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>', maleta: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17"/>',
   grupo: '<circle cx="12" cy="7" r="2.6"/><circle cx="5.5" cy="13" r="2.2"/><circle cx="18.5" cy="13" r="2.2"/><path d="M8 20c.5-2.3 2-3.6 4-3.6s3.5 1.3 4 3.6"/>', conversa: '<path d="M4 5h16v10H9l-5 4z"/>',
   estrela: '<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.3L12 16l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/>', trofeu: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
@@ -362,12 +363,16 @@ function linhaVaga(v) {
   const q = Object.fromEntries(BALDES.map(([k]) => [k, 0])); for (const c of cs) { const b = balde(c.estagio); if (b) q[b]++; }
   const ver = cs.filter((c) => ['nova', 'revisao'].includes(c.estagio)).length;
   const dica = BALDES.filter(([k]) => q[k]).map(([k, t]) => `${t}: ${q[k]}`).join(', ') || 'Nenhuma aplicação ainda';
-  return h`<a class="vr" href="${rotaVaga(v.id)}">
+  const form = url(v.link);
+  return h`<div class="vr-l"><a class="vr" href="${rotaVaga(v.id)}">
     ${marcaIco(v, 'g')}
     <span class="vr-t"><b>${v.cargo}</b><span class="sub">${v.cliente} · ${p.venceu ? h`<span class="venceu">${p.texto}</span>` : p.texto}</span></span>
     <span class="vr-n"><b>${n}</b><span class="sub">de ${meta}</span></span>
     <span class="vr-b" role="img" aria-label="${dica}" title="${dica}">${BALDES.filter(([k]) => q[k]).map(([k]) => h`<i class="${k}" style="width:${q[k] / meta * 100}%"></i>`)}</span>
-    <span class="vr-p sub">${ver > 0 ? h`<b>${ver}</b> para ver` : 'Em dia'}</span></a>`;
+    <span class="vr-p sub">${ver > 0 ? h`<b>${ver}</b> para ver` : 'Em dia'}</span></a>
+    ${form && h`<div class="vr-f"><span class="sub">Formulário</span>
+      <button class="mini" data-copia="${form}" aria-label="Copiar o link do formulário de ${v.cargo}, ${v.cliente}">${ico('copiar')}Copiar link</button>
+      <a class="mini" href="${form}" target="_blank" rel="noopener noreferrer" aria-label="Abrir o formulário de ${v.cargo}, ${v.cliente}">${ico('abrir')}Abrir</a></div>`}</div>`;
 }
 
 const nota = (c, tam = '') => { const k = c.classe || c.nc?.classe; return c.nota == null ? h`<span class="nota sem ${tam}">Sem nota</span>` : h`<span class="nota ${classeC(c)} ${tam}" title="Classe ${k || classeDe(c.nota)}">${num(c.nota)}<i>%</i></span>`; };
@@ -592,7 +597,8 @@ function telaVaga() {
   document.title = todos ? 'Candidatos · Trevi Recruiter' : `${v.cargo}, ${v.cliente} · Trevi`;
   $('#miolo').innerHTML = h`<div class="caber ${todos ? 'painel' : 'vaga'}">
     ${todos ? cabecalho('candidatos') : h`<header class="vaga-t"><div>${logo(v, 'm')}<h1>${v.cargo}</h1><p class="sub">${v.cliente} · ${prazo(v).texto}, até ${dataCurta(v.prazo)}</p></div>
-      <div class="acoes">${url(v.link) && h`<button class="bt" id="copiar">${ico('link')}Copiar link</button>`}
+      <div class="acoes">${url(v.link) && h`<button class="bt" data-copia="${url(v.link)}">${ico('copiar')}<span>Copiar link<span class="so-comp"> do formulário</span></span></button>
+        <a class="bt" href="${url(v.link)}" target="_blank" rel="noopener noreferrer">${ico('abrir')}Abrir formulário</a>`}
         <button class="bt" id="csv" ${!S.cands.length && cru('disabled')}>${ico('baixa')}Baixar planilha</button></div></header>
     ${gavetaVaga()}`}
     <div class="funil escuro" role="group" aria-label="Filtrar por etapa" id="funil"></div>
@@ -605,7 +611,6 @@ function telaVaga() {
     <div id="lista"></div><div id="lote"></div></div>`;
   $('#busca').oninput = (e) => { S.f.busca = e.target.value; telaLista(); };
   for (const k of ['classe', 'origem', 'ordem']) $('#' + k).onchange = (e) => { S.f[k] = e.target.value; telaLista(); };
-  if ($('#copiar')) $('#copiar').onclick = async () => { try { await navigator.clipboard.writeText(v.link); avisa('Link copiado'); } catch { avisa(v.link); } };
   $('#csv').onclick = baixaCsv;
   $('.troca').onclick = (e) => { const m = e.target.dataset.modo; if (!m) return; S.modo = m; S.sel.clear(); try { localStorage.setItem('trevi-modo', m); } catch {} telaLista(); };
   telaLista();
@@ -650,6 +655,11 @@ function telaLista() {
 }
 const opcoesEstagio = (menos, c) => Object.entries(ESTAGIOS).filter(([k]) => k !== menos && (!S.eu.cliente || (c ? podeMover(c, k) : [...POS_DINAMICA, 'reprovada', 'desistiu'].includes(k)))).map(([k, t]) => h`<option value="${k}">${k === 'nova' ? 'Nova (devolver à triagem)' : k === 'revisao' ? 'Sua decisão' : t}</option>`);
 
+// link do formulário da vaga, no painel e na página da vaga
+$('#miolo').addEventListener('click', async (e) => {
+  const link = e.target.closest('[data-copia]')?.dataset.copia; if (!link) return;
+  try { await navigator.clipboard.writeText(link); avisa('Link do formulário copiado'); } catch { avisa(link); }
+});
 $('#miolo').addEventListener('click', (e) => {
   const mv = e.target.closest('[data-mover]');
   if (mv) { mover([mv.closest('[data-id]').dataset.id], mv.dataset.mover); return; }
