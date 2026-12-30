@@ -394,7 +394,7 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
 .kpis .kpi .val small { display: inline; margin: 0 0 0 2px; white-space: nowrap; }
 
 /* filtros: no computador ficam na linha do título; no celular viram um botão que abre uma gaveta */
-.f-abre, .f-topo, .f-ok, .f-fundo { display: none; }
+.f-abre, .globais .f-topo, .f-ok, .f-fundo { display: none; } /* a ficha também tem .f-topo: aqui, sempre com .globais na frente */
 .f-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--ambar); color: var(--tinta); font: 700 12px/1 var(--ui); font-style: normal; margin-left: 4px; vertical-align: 1px; }
 @media (max-width: 820px) {
   .pagina-l { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -406,7 +406,7 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
   .globais.aberto::before { content: ''; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: rgba(20,32,25,.2); margin: -6px 0 2px; }
   .globais.aberto select { min-height: 50px; font-size: 16px; padding-left: 16px; border-radius: 14px; flex: none; }
   .globais.aberto .datas { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); width: 100%; } .globais.aberto .datas input { min-height: 50px; font-size: 16px; border-radius: 14px; }
-  .f-topo { display: flex; align-items: center; justify-content: space-between; min-height: 40px; } .f-topo b { font: 600 19px/1 var(--tit); color: var(--verde); }
+  .globais .f-topo { display: flex; align-items: center; justify-content: space-between; min-height: 40px; } .globais .f-topo b { font: 600 19px/1 var(--tit); color: var(--verde); }
   .f-ok { display: flex; justify-content: center; min-height: 52px; font-size: 16px; margin-top: 4px; }
   .f-fundo { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(10,25,18,.45); animation: surge .2s ease-out; }
   body.preso { overflow: hidden; }
@@ -491,4 +491,11 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
 @media (max-width: 820px) {
   .vr-f .sub, .so-comp { display: none; } .vr-f .mini { flex: 1; height: 44px; font-size: 14px; }
   .vaga-t .acoes { width: 100%; } .vaga-t .acoes .bt { flex: 1 1 auto; padding: 8px 14px; }
+}
+/* ficha: voltar e avançar etapa; no celular ficam presos embaixo, à mão enquanto se lê a avaliação */
+.volta .ico { transform: rotate(180deg); } .f-pe { display: none; }
+@media (max-width: 820px) {
+  .f-pe { display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 2; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
+  .f-pe .bt { flex: 1 1 auto; min-width: 0; white-space: nowrap; min-height: 48px; padding: 8px 14px; font-size: 15px; } .f-pe .bt.ambar { flex: 2 1 auto; justify-content: space-between; padding: 6px 6px 6px 16px; }
+  .f-acoes .volta, .f-acoes .bt.ambar { display: none; } body:has(.ficha:not([hidden])) .f-bola { display: none; }
 }

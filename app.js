@@ -238,8 +238,10 @@ function nomesPorPapel() {
   const t = S.eu?.cliente ? 'Decisão da Trevi' : 'Sua decisão';
   ESTAGIOS.revisao = t; const g = GRUPOS.find((x) => x.id === 'decisao'); if (g) g.nome = t;
 }
+let mexeu = 0; // sobe a cada mudança: uma leitura que começou antes dela já nasce velha e é descartada
 async function carregaResumo() {
-  const [r, t] = await Promise.all([api('resumo'), api('todos')]);
+  const antes = mexeu, [r, t] = await Promise.all([api('resumo'), api('todos')]);
+  if (antes !== mexeu) return;
   Object.assign(S, { eu: r.eu, vagas: r.vagas, decidir: r.decidir, recentes: r.recentes, inv: r.investimento || [], eventos: r.eventos || [] });
   nomesPorPapel();
   S.todos = t.candidatos.map((c) => ({ ...c, respostas: c.respostas || {}, utm: c.utm || {}, nc: c.notas_criterios || {} }));
@@ -399,6 +401,9 @@ const podeMover = (c, para) => !S.eu?.cliente || (POS_DINAMICA.includes(c.estagi
 const passosDe = (c) => (PASSOS[c.estagio] || []).filter(([k]) => podeMover(c, k));
 const grupoPorId = (id) => GRUPOS.find((g) => g.id === id) || FASES.find((f) => f.id && f.id === id);
 // os passos que fazem sentido num cartão: avançar, WhatsApp e reprovar
+// a trilha até a contratação; voltar é sempre um passo atrás nela
+const TRILHA = ['revisao', 'dinamica', 'convidada', 'confirmada', 'dinamica_feita', 'entrevista', 'finalista', 'contratada'];
+const voltaDe = (c) => { const k = TRILHA[TRILHA.indexOf(c.estagio) - 1]; return k && podeMover(c, k) ? k : null; };
 const CURTO = { dinamica: 'Dinâmica', convidada: 'Convidada', confirmada: 'Confirmou', dinamica_feita: 'Participou', entrevista: 'Entrevista', finalista: 'Finalista', contratada: 'Contratar', reserva: 'Reserva' };
 
 function cabecalho(aba) {
@@ -617,7 +622,7 @@ function telaVaga() {
 }
 
 function telaLista() {
-  const l = filtrados();
+  const l = filtrados(), rolou = $('#etapas') && [$('#etapas').scrollLeft, new Map([...document.querySelectorAll('.coluna')].map((c) => [c.dataset.g, $('.pilha', c).scrollTop]))];
   for (const id of S.sel) if (!l.some((c) => c.id === id)) S.sel.delete(id); // nunca mover quem está fora da vista
   document.querySelectorAll('.troca button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === S.modo));
   $('#funil').hidden = S.modo === 'etapas';
@@ -628,7 +633,7 @@ function telaLista() {
   else if (S.modo === 'etapas') $('#lista').innerHTML = h`<div class="etapas" id="etapas">${GRUPOS.map((g) => { const cs = l.filter((c) => g.est.includes(c.estagio)); return h`
     <section class="coluna t-${g.id}" data-est="${g.est[0]}" data-g="${g.id}"><h3>${g.nome}<span>${cs.length}</span></h3><div class="pilha">
       ${cs.map((c) => { const ps = passosDe(c), pr = ps[0], z = zap(c, vagaDe(c)), al = alertasDe(c).length;
-        return h`<div class="cartao" draggable="${ps.length > 0}" data-id="${c.id}">
+        return h`<div class="cartao" draggable="${opcoesEstagio(c.estagio, c).length > 0}" data-id="${c.id}">
         <button class="abre"><strong>${c.nome}</strong>${S.escopo === 'todos' && h`<span class="c-m">${logo(vagaDe(c))}</span>`}<span class="sub">${[c.cidade, c.respostas.pretensao].filter(Boolean).join(' · ')}</span>
           ${(g.est.length > 1 || al > 0) && h`<span class="marcas">${g.est.length > 1 && selo(c.estagio)}${al > 0 && h`<span class="alerta" title="${alertasDe(c).join(' · ')}">${ico('alerta')}${plural(al, 'alerta', 'alertas')}</span>`}</span>`}</button>
         ${c.nota != null && nota(c, 'mini')}
@@ -645,6 +650,7 @@ function telaLista() {
       <div class="some sub">${S.escopo === 'todos' ? h`<span class="v-l">${logo(vagaDe(c))}${vagaDe(c)?.cargo}</span>` : h`${c.respostas.area}<br>${c.respostas.tempo_atuacao}`}</div><div class="pret">${c.respostas.pretensao}</div>
       <div class="est">${selo(c.estagio)}${al.length > 0 && grupoDe(c.estagio).id !== 'fora' && h`<span class="alerta" title="${al.join('\n')}">${ico('alerta')}${plural(al.length, 'alerta', 'alertas')}</span>`}</div>
       <div class="sub quando" title="${dataHora(c.recebido_em)}">${quando(c.recebido_em)}</div></div>`; })}</div>`;
+  if (rolou && $('#etapas')) { $('#etapas').scrollLeft = rolou[0]; document.querySelectorAll('.coluna').forEach((c) => { $('.pilha', c).scrollTop = rolou[1].get(c.dataset.g) || 0; }); }
   if ($('#todos')) $('#todos').indeterminate = S.sel.size > 0 && S.sel.size < l.length;
   $('#lote').innerHTML = S.sel.size ? h`<div class="lote escuro"><span>${plural(S.sel.size, 'selecionada', 'selecionadas')}</span>
     <select id="lote-para" aria-label="Mover selecionadas para"><option value="">Mover para…</option>${opcoesEstagio()}</select><button class="bt vidro" id="lote-x">Limpar seleção</button></div>` : '';
@@ -720,12 +726,30 @@ $('#miolo').addEventListener('change', (e) => {
 
 /* arrastar entre etapas */
 let arrasta = null;
-$('#miolo').addEventListener('dragstart', (e) => { const c = e.target.closest?.('.cartao'); if (!c) return; arrasta = c.dataset.id; c.classList.add('indo'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
-$('#miolo').addEventListener('dragend', () => { arrasta = null; document.querySelectorAll('.indo, .alvo').forEach((x) => x.classList.remove('indo', 'alvo')); });
-$('#miolo').addEventListener('dragover', (e) => { const c = e.target.closest?.('.coluna'); if (!c || !arrasta) return; e.preventDefault(); document.querySelectorAll('.alvo').forEach((x) => x !== c && x.classList.remove('alvo')); c.classList.add('alvo'); });
-$('#miolo').addEventListener('drop', (e) => {
-  const col = e.target.closest?.('.coluna'); if (!col || !arrasta) return; e.preventDefault();
-  const c = S.cands.find((x) => x.id === arrasta);
+$('#miolo').addEventListener('dragstart', (e) => { const c = e.target.closest?.('.cartao'); if (!c) return; arrasta = c.dataset.id; c.classList.add('indo'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.dataset.id); });
+// vale a coluna na direção do mouse, mesmo solto abaixo dela ou no vão entre duas
+function colunaEm(e) {
+  const q = $('#etapas'); if (!q || !arrasta || e.clientY < q.getBoundingClientRect().top) return null;
+  return [...q.querySelectorAll('.coluna')].find((c) => { const r = c.getBoundingClientRect(); return e.clientX >= r.left - 7 && e.clientX < r.right + 7; }) || null;
+}
+// perto da borda, o quadro anda sozinho até as colunas que não cabem na tela
+let rumo = 0, passo = 0;
+function anda(t) {
+  const q = $('#etapas'); if (!rumo || !arrasta || !q) { rumo = passo = 0; return; }
+  if (passo) q.scrollLeft += rumo * Math.min(t - passo, 500) * .8; // 800 pontos por segundo em qualquer tela
+  passo = t; requestAnimationFrame(anda);
+}
+function fimArrasta() { arrasta = null; rumo = 0; document.querySelectorAll('.indo, .alvo').forEach((x) => x.classList.remove('indo', 'alvo')); }
+document.addEventListener('dragend', fimArrasta);
+document.addEventListener('dragover', (e) => {
+  if (!arrasta) return;
+  const parado = !rumo; rumo = e.clientX < 90 ? -1 : e.clientX > innerWidth - 90 ? 1 : 0; if (parado && rumo) { passo = 0; requestAnimationFrame(anda); }
+  const c = colunaEm(e); document.querySelectorAll('.alvo').forEach((x) => x !== c && x.classList.remove('alvo'));
+  if (c) { e.preventDefault(); c.classList.add('alvo'); }
+});
+document.addEventListener('drop', (e) => {
+  const col = colunaEm(e); if (!col) return; e.preventDefault();
+  const c = S.cands.find((x) => x.id === arrasta); fimArrasta();
   if (c && grupoDe(c.estagio).id !== col.dataset.g) mover([c.id], col.dataset.est);
 });
 
@@ -741,6 +765,10 @@ function pergunta(titulo, texto, botao) {
     d.showModal(); $('#motivo').focus();
   });
 }
+let salvando = 0, filaSalva = Promise.resolve();
+// uma mudança por vez, na ordem em que foram feitas
+function salva(acao, dados) { const p = filaSalva.then(() => api(acao, dados)); filaSalva = p.catch(() => {}); return p; }
+function poe(mapa, so) { mexeu++; for (const c of S.todos) if (mapa.has(c.id) && (!so || c.estagio === so)) c.estagio = mapa.get(c.id); if ($('#lista')) telaLista(); if (S.abertoId && mapa.has(S.abertoId)) telaFicha(); }
 async function mover(ids, para) {
   let motivo = '';
   const todos = S.cands.filter((c) => ids.includes(c.id) && c.estagio !== para), alvo = todos.filter((c) => podeMover(c, para));
@@ -753,12 +781,26 @@ async function mover(ids, para) {
   }
   // na fila de uma etapa, quem foi decidido sai e a próxima pessoa abre
   const prox = S.f.grupo && alvo.length === 1 && alvo[0].id === S.abertoId ? (vizinho(1) || vizinho(-1))?.id || '' : null;
+  // o cartão muda de coluna na hora; se não salvar, volta para onde estava
+  const antes = new Map(alvo.map((c) => [c.id, c.estagio]));
+  const marcadas = S.sel; S.sel = new Set();
+  salvando++; poe(new Map(alvo.map((c) => [c.id, para])));
+  if (prox !== null && !filtrados().some((c) => c.id === alvo[0].id)) location.replace(rotaAqui(prox));
+  let r;
+  try { r = await salva('mover', { ids: [...antes.keys()], estagio: para, motivo }); } catch (e) {
+    salvando--; if (!S.sel.size) S.sel = marcadas; poe(antes, para); falhou(e, `${quem}: a mudança não foi salva. Tente de novo.`);
+    if (!salvando && !['login', 'sem_acesso'].includes(e.message)) atualiza().catch(() => {});
+    return;
+  }
+  salvando--;
+  avisa(`${quem}: ${ESTAGIOS[para]}`, r.anteriores.length && (async () => {
+    const volta = new Map(r.anteriores.map((a) => [a.id, a.estagio])); salvando++; poe(volta);
+    try { await salva('desfazer', { anteriores: r.anteriores }); } catch (e) { poe(new Map([...volta.keys()].map((id) => [id, para]))); throw e; } finally { salvando--; }
+    if (!salvando) await atualiza(); avisa('Desfeito');
+  }));
   try {
-    const r = await api('mover', { ids: alvo.map((c) => c.id), estagio: para, motivo });
-    S.sel.clear(); await atualiza();
-    if (prox !== null && S.abertoId === alvo[0].id && !filtrados().some((c) => c.id === S.abertoId)) location.replace(rotaAqui(prox));
-    avisa(`${quem}: ${ESTAGIOS[para]}`, r.anteriores.length && (async () => { await api('desfazer', { anteriores: r.anteriores }); await atualiza(); avisa('Desfeito'); }));
-  } catch (e) { falhou(e, 'A mudança não foi salva. Tente de novo.'); }
+    if (!salvando) await atualiza(); // com outra mudança a caminho, só a última recarrega
+  } catch (e) { falhou(e, 'A mudança foi salva, mas a tela não atualizou. Recarregue a página.'); }
 }
 let relogio;
 function avisa(texto, desfaz) {
@@ -812,11 +854,11 @@ const itens = (o) => Object.entries(o || {}).map(([k, t]) => h`<li><span>${k}</s
 function telaFicha() {
   const c = S.cands.find((x) => x.id === S.abertoId); if (!c) return fechar();
   const v = vagaDe(c), nc = c.nc, r = c.respostas, al = alertasDe(c), rasc = $('#anotacao')?.dataset.id === c.id ? $('#anotacao').value : '';
-  const passos = passosDe(c), l = filtrados(), pos = l.findIndex((x) => x.id === c.id), cal = nc.calibracao;
+  const passos = passosDe(c), volta = voltaDe(c), l = filtrados(), pos = l.findIndex((x) => x.id === c.id), cal = nc.calibracao;
   const extra = Object.keys(r).filter((k) => !['caso', 'ferramentas', 'habilidades'].includes(k) && typeof r[k] !== 'object' && r[k] !== '');
   const anexo = (u, i, t) => url(u) && h`<a class="bt leve" href="${url(u)}" target="_blank" rel="noopener noreferrer">${ico(i)}${t}</a>`;
   const ab = { avaliacao: nc.dimensoes || al.length > 0, respostas: true, historico: true }, aba = ab[S.aba] ? S.aba : 'respostas';
-  const rol = [$('#f-corpo')?.scrollTop || 0, $('#ficha').scrollTop];
+  const rol = [$('#f-corpo')?.scrollTop || 0, $('#ficha').scrollTop], ed = document.activeElement?.id === 'anotacao' && document.activeElement.dataset.id === c.id && [document.activeElement.selectionStart, document.activeElement.selectionEnd];
   const corpo = {
     avaliacao: () => h`
       ${al.length > 0 && h`<ul class="avisos">${al.map((a) => h`<li>${ico('alerta')}<span>${a}</span></li>`)}</ul>`}
@@ -844,7 +886,7 @@ function telaFicha() {
         <button data-viz="1" aria-label="Próxima aplicação" title="Próxima (J)" ${!vizinho(1) && cru('disabled')}>${ico('desce')}</button>
         <button id="fechar" aria-label="Fechar" title="Fechar (Esc)">${ico('x')}</button></div>
       <div class="f-id"><div><h2>${c.nome}</h2><p class="sub">${[S.escopo === 'todos' && v && v.cargo, c.cidade, `chegou em ${dataHora(c.recebido_em)}`].filter(Boolean).join(' · ')}</p>${selo(c.estagio)}</div>${nota(c)}</div>
-      <div class="f-acoes">${passos.map(([k, t], i) => i === 0 ? h`<button class="bt ambar" data-para="${k}">${t}<i>${ico('seta')}</i></button>` : h`<button class="bt vidro" data-para="${k}">${t}</button>`)}
+      <div class="f-acoes">${volta && h`<button class="bt vidro volta" data-para="${volta}">${ico('seta')}Voltar para ${ESTAGIOS[volta]}</button>`}${passos.map(([k, t], i) => i === 0 ? h`<button class="bt ambar" data-para="${k}">${t}<i>${ico('seta')}</i></button>` : h`<button class="bt vidro" data-para="${k}">${t}</button>`)}
         ${(!S.eu.cliente || POS_DINAMICA.includes(c.estagio)) && h`<select id="f-para" aria-label="Mover para outra etapa"><option value="">Outra etapa</option>${opcoesEstagio(c.estagio, c)}</select>`}</div>
     </header>
     <div class="abas" role="tablist">${[['avaliacao', 'Avaliação'], ['respostas', 'Respostas'], ['historico', 'Anotações']].filter(([k]) => ab[k]).map(([k, t]) => h`<button role="tab" data-aba="${k}" aria-selected="${k === aba}">${t}</button>`)}</div>
@@ -854,7 +896,10 @@ function telaFicha() {
         ${c.tem_curriculo && h`<button class="bt leve" id="cv">${ico('doc')}Currículo</button>`}${anexo(c.curriculo_link, 'doc', 'Currículo')}${anexo(c.video, 'video', 'Vídeo')}${anexo(c.linkedin, 'link', 'LinkedIn')}
         <a class="bt leve" href="mailto:${c.email}">${ico('mail')}E-mail</a></div>
       ${corpo[aba]()}
-    </div>`;
+    </div>
+    ${(volta || passos[0]) && h`<div class="f-pe escuro">${volta && h`<button class="bt vidro volta" data-para="${volta}" aria-label="Voltar para ${ESTAGIOS[volta]}">${ico('seta')}${ESTAGIOS[volta]}</button>`}
+      ${passos[0] && h`<button class="bt ambar" data-para="${passos[0][0]}" aria-label="${passos[0][1]}">${volta && CURTO[passos[0][0]] || passos[0][1]}<i>${ico('seta')}</i></button>`}</div>`}`;
+  if (ed && $('#anotacao')) { $('#anotacao').focus({ preventScroll: true }); $('#anotacao').setSelectionRange(...ed); }
   [$('#f-corpo').scrollTop, $('#ficha').scrollTop] = rol;
   document.querySelectorAll('[data-aba]').forEach((b) => { b.onclick = () => { S.aba = b.dataset.aba; telaFicha(); $('#f-corpo').scrollTop = 0; $(`[data-aba="${S.aba}"]`).focus(); }; });
   $('#fechar').onclick = fechar;
