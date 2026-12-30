@@ -203,7 +203,9 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
 .linha .nome { font: 600 17px/1.3 var(--tit); letter-spacing: -.02em; text-decoration: none; color: var(--verde); overflow-wrap: anywhere; } .linha .sub { font-size: 14px; } .linha .quando { text-align: right; }
 .linha .est { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .alerta { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 500; color: var(--atencao); padding-left: 2px; } .alerta .ico { width: 15px; height: 15px; }
-.lote { position: sticky; bottom: 20px; z-index: 3; margin-top: 18px; border-radius: 999px; padding: 10px 12px 10px 26px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; box-shadow: 0 30px 60px -20px rgba(15,34,25,.6); } .lote span { margin-right: auto; font-weight: 600; } .lote select { color: var(--tinta); }
+/* quem flutua é o #lote: a barra de dentro tem a mesma altura dele e não teria para onde subir */
+#lote { position: sticky; bottom: 20px; z-index: 3; }
+.lote { margin-top: 18px; border-radius: 999px; padding: 10px 12px 10px 26px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; box-shadow: 0 30px 60px -20px rgba(15,34,25,.6); } .lote span { margin-right: auto; font-weight: 600; } .lote select { color: var(--tinta); }
 .etapas { display: flex; gap: 14px; overflow-x: auto; align-items: flex-start; padding: 4px var(--borda-x) 16px; margin: 0 calc(var(--borda-x) * -1); }
 .coluna { flex: 0 0 272px; background: var(--cf, var(--salvia)); border-radius: var(--r); padding: 16px 10px 10px; transition: box-shadow .2s; } .coluna.alvo { box-shadow: inset 0 0 0 2px var(--verde); } .coluna.vazia { flex-basis: 190px; }
 .coluna h3 { font-size: 16px; font-weight: 600; letter-spacing: -.02em; color: var(--ct, var(--verde)); display: flex; justify-content: space-between; align-items: center; padding: 0 8px 12px; }
@@ -445,7 +447,6 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
     background: var(--verde); color: var(--papel); box-shadow: 0 8px 24px rgba(10,25,18,.32); opacity: 0; transform: scale(.6) translateY(12px); pointer-events: none; transition: opacity .18s, transform .18s; }
   .f-bola.ver { opacity: 1; transform: none; pointer-events: auto; }
   .f-bola .ico { width: 22px; height: 22px; } .f-bola .f-n { position: absolute; top: -2px; right: -2px; margin: 0; box-shadow: 0 0 0 2px var(--papel); }
-  #lote:not(:empty) ~ .f-bola, body:has(#lote:not(:empty)) .f-bola { bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 
 /* celular: marca no centro do topo e menu de fácil acesso embaixo */
@@ -472,9 +473,10 @@ textarea { width: 100%; resize: vertical; border-radius: 14px; padding: 13px 16p
   .baixo .menu > div a[aria-current] { background: var(--salvia); }
   .b-tit { display: block; padding: 10px 14px 8px; font: 600 17px/1 var(--tit); color: var(--verde); }
   .f-bola { bottom: calc(98px + env(safe-area-inset-bottom)); }
-  #lote:not(:empty) ~ .f-bola, body:has(#lote:not(:empty)) .f-bola { bottom: calc(170px + env(safe-area-inset-bottom)); }
-  .lote { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  #lote { bottom: calc(92px + env(safe-area-inset-bottom)); }
   .aviso { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .lote #lote-x { order: 1; } .lote select { order: 2; flex: 1 1 100%; max-width: none; min-height: 48px; }
+  body:has(.lote) .f-bola { display: none; } body:has(.lote) .aviso { bottom: calc(240px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 820px) {
   .b-inicio .b-bola, .b-inicio.aqui .b-bola { background: var(--verde); color: var(--papel); }
